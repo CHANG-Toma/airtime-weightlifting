@@ -7,18 +7,12 @@ export function SiteFooter() {
     <footer className="border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:gap-8 sm:px-6 sm:py-12 md:flex-row md:items-center md:justify-between md:px-8">
         <div className="flex items-center gap-3">
-          <Image
-            src="/airtime-logo.png"
-            alt=""
-            width={64}
-            height={44}
-            className="h-8 w-auto sm:h-9"
-          />
+          <Image src="/airtime-logo.png" alt="" width={64} height={44} className="h-8 w-auto sm:h-9" />
           <div>
             <p className="font-display text-xs uppercase tracking-[0.14em] text-ink sm:text-sm sm:tracking-[0.18em]">
               {site.name}
             </p>
-            <p className="mt-1 text-xs text-muted">© 2026, box AirTime Training</p>
+            <p className="mt-1 text-xs text-muted">© 2026, AirTime Training</p>
           </div>
         </div>
 
