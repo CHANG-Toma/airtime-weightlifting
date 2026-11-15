@@ -18,7 +18,7 @@ Règles Cursor dans `.cursor/rules/` :
 | `architecture-solid.mdc` | Toujours (SOLID, dossiers) |
 | `security.mdc` | Toujours (authz, RGPD, secrets, API) |
 | `mobile-first.mdc` | Toujours (téléphone d'abord) |
-| `copy-fr.mdc` | Textes UI / `content/` |
+| `copy-fr.mdc` | Textes UI / `copy.ts` |
 | `ui-frontend.mdc` | Composants React / CSS |
 
 Lire aussi le rapport PFE (`Rapport-pfe-CHANG Toma.docx.pdf`) avant d'ajouter une feature métier.

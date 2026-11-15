@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { ExternalLink } from "@/components/ui/ExternalLink";
-import { navLinks } from "@/content/site";
+import { navLinks } from "@/lib/site";
 
 type MobileNavProps = {
   variant?: "dark" | "light";

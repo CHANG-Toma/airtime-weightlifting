@@ -1,0 +1,15 @@
+export const dashboardCopy = {
+  adherentTitle: "Espace adhérent",
+  coachTitle: "Espace coach",
+  logout: "Se déconnecter",
+  records: "Records",
+  sessions: "Dernières séances",
+  health: "Santé et licence",
+  group: "Groupe",
+  alerts: "Alertes",
+  recentActivity: "Activité récente",
+  demoBanner: "Mode démo (Peppy plus tard).",
+  noRecords: "Aucun record pour l'instant.",
+  noSessions: "Aucune séance saisie.",
+  noAlerts: "Aucune alerte santé.",
+} as const;

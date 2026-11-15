@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ExternalLink } from "@/components/ui/ExternalLink";
-import { site } from "@/content/site";
+import { site } from "@/lib/site";
 
 export function SiteFooter() {
   return (
@@ -15,7 +15,6 @@ export function SiteFooter() {
             <p className="mt-1 text-xs text-muted">© 2026, AirTime Training</p>
           </div>
         </div>
-
         <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-6">
           <ExternalLink
             href={site.boxUrl}

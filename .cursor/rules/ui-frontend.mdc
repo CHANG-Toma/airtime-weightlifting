@@ -11,4 +11,4 @@ alwaysApply: false
 - Hero full-bleed : marque, 1 titre, 1 phrase, CTA, image
 - Pas de cards dans le hero ; pas de badges flottants
 - **Mobile-first** : voir `mobile-first.mdc`
-- Images via `next/image` ; textes dans `content/site.ts`
+- Images via `next/image` ; textes dans `lib/site.ts` / `copy.ts` du dossier concerné

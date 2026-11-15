@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Oswald } from "next/font/google";
-import { site } from "@/content/site";
+import { site } from "@/lib/site";
 import "./globals.css";
 
 const display = Oswald({

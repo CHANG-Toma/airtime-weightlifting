@@ -1,5 +1,6 @@
 import { ExternalLink } from "@/components/ui/ExternalLink";
-import { clubCopy, site } from "@/content/site";
+import { clubCopy } from "@/components/home/copy";
+import { site } from "@/lib/site";
 
 export function ClubSection() {
   return (

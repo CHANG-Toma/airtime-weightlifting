@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink } from "@/components/ui/ExternalLink";
-import { heroCopy } from "@/content/site";
+import { heroCopy } from "@/components/home/copy";
 
 export function Hero() {
   return (

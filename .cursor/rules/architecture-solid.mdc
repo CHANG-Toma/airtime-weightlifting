@@ -8,20 +8,25 @@ alwaysApply: true
 ## Principes
 
 - **SRP** : un composant = un rôle (Hero, Header, ExternalLink…)
-- **DIP** : copy / config dans `content/site.ts`, pas hardcodés dans les JSX
+- **DIP** : textes dans un `copy.ts` du dossier concerné (ou `lib/site.ts` pour le partagé), pas hardcodés dans les JSX
 - **DRY** : liens externes via `ExternalLink` ; pas de duplication de coords / URLs
 - Typage strict : pas de `any` ; props explicites
 
 ## Structure attendue
 
 ```
-app/                 # routes App Router
-components/home/     # sections page d'accueil
-components/layout/   # header, footer, mobile nav
-components/auth/     # mon-espace / login
-components/ui/       # primitives réutilisables
-content/site.ts      # contenus et constantes publiques
-public/              # assets
+app/                  # routes App Router (+ dashboard/, actions/)
+components/home/      # landing + copy.ts
+components/layout/    # header, footer, mobile nav
+components/auth/      # mon-espace / login démo + copy.ts
+components/dashboard/ # shells, vues + copy.ts
+components/ui/        # primitives réutilisables
+lib/site.ts           # nom, nav, contacts (partagé)
+lib/db.ts             # Prisma client
+lib/auth/             # session démo (cookies) jusqu'à Peppy
+lib/data/             # requêtes dashboard
+prisma/               # schema, migrations, seed
+public/               # assets
 ```
 
 ## À faire / à éviter

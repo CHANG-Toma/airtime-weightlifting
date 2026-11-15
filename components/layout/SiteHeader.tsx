@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { ExternalLink } from "@/components/ui/ExternalLink";
-import { espaceNav, navLinks, site } from "@/content/site";
+import { espaceNav, navLinks, site } from "@/lib/site";
 
 type SiteHeaderProps = {
   variant?: "dark" | "light";

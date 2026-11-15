@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DemoLoginButtons } from "@/components/auth/DemoLoginButtons";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { espaceCopy, site } from "@/content/site";
+import { espaceCopy } from "@/components/auth/copy";
+import { site } from "@/lib/site";
 
 export function EspaceLogin() {
   return (
@@ -69,6 +71,7 @@ export function EspaceLogin() {
 
           <div className="mt-8 sm:mt-10">
             <LoginForm />
+            <DemoLoginButtons />
           </div>
         </div>
       </div>

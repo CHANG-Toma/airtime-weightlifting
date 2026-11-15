@@ -1,4 +1,4 @@
-import { platformCopy, platformPillars } from "@/content/site";
+import { platformCopy, platformPillars } from "@/components/home/copy";
 
 export function PlatformSection() {
   return (

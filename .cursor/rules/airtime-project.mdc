@@ -22,7 +22,7 @@ Ce n'est **pas** un clone du site marketing CrossFit. L'UI sert le club haltéro
 
 - Next.js (App Router) + React + TypeScript + Tailwind CSS 4
 - Installer uniquement le nécessaire ; pas de lib UI / state sans besoin réel
-- Textes et liens publics dans `content/site.ts`
+- Textes : `lib/site.ts` (partagé) + `copy.ts` à côté des composants concernés
 - Composants : `components/home`, `components/layout`, `components/ui`, `components/auth`
 
 ## Références

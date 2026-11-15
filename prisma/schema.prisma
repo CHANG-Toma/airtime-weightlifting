@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADHERENT
+  COACH
+  PRESIDENT
+}
+
+enum Exercise {
+  SNATCH
+  CLEAN_AND_JERK
+  FRONT_SQUAT
+  BACK_SQUAT
+  OTHER
+}
+
+enum RecordSource {
+  TRAINING
+  COMPETITION
+}
+
+enum EntryStatus {
+  DRAFT
+  REGISTERED
+  COMPLETED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  role          Role
+  peppyMemberId String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profile           AthleteProfile?
+  trainingSessions  TrainingSession[]
+  personalRecords   PersonalRecord[]
+  competitionEntries CompetitionEntry[]
+}
+
+model AthleteProfile {
+  id                        String    @id @default(cuid())
+  userId                    String    @unique
+  birthDate                 DateTime? @db.Date
+  weightCategory            String?
+  ffhmLicence               String?
+  guardianContact           String?
+  healthAttestationType     String?
+  healthAttestationExpiresAt DateTime? @db.Date
+  membershipExpiresAt       DateTime? @db.Date
+  bodyWeightKg              Float?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TrainingSession {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  notes     String?
+  createdAt DateTime @default(now())
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets SessionSet[]
+
+  @@index([userId, date])
+}
+
+model SessionSet {
+  id        String   @id @default(cuid())
+  sessionId String
+  exercise  Exercise
+  weightKg  Float
+  reps      Int
+  sets      Int      @default(1)
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model PersonalRecord {
+  id         String       @id @default(cuid())
+  userId     String
+  exercise   Exercise
+  weightKg   Float
+  achievedAt DateTime     @db.Date
+  source     RecordSource @default(TRAINING)
+  createdAt  DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, exercise])
+}
+
+model Competition {
+  id        String   @id @default(cuid())
+  name      String
+  date      DateTime @db.Date
+  location  String?
+  createdAt DateTime @default(now())
+
+  entries CompetitionEntry[]
+}
+
+model CompetitionEntry {
+  id             String      @id @default(cuid())
+  competitionId  String
+  userId         String
+  category       String?
+  declaredTotal  Float?
+  status         EntryStatus @default(DRAFT)
+  createdAt      DateTime    @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, userId])
+  @@index([userId])
+}
