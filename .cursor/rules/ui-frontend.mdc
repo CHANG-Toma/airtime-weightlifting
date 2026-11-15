@@ -1,0 +1,14 @@
+---
+description: Conventions UI / UX pour les pages et composants React
+globs: app/**/*.{tsx,css},components/**/*.{tsx,css}
+alwaysApply: false
+---
+
+# UI / Frontend
+
+- Brand AirTime dominante ; palette noir / blanc / navy
+- Fonts : Oswald + Figtree ; UI en `fr`
+- Hero full-bleed : marque, 1 titre, 1 phrase, CTA, image
+- Pas de cards dans le hero ; pas de badges flottants
+- **Mobile-first** : voir `mobile-first.mdc`
+- Images via `next/image` ; textes dans `content/site.ts`

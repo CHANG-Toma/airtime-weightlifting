@@ -1,0 +1,39 @@
+---
+description: Sécurité applicative, RGPD et données sensibles du club
+alwaysApply: true
+---
+
+# Sécurité
+
+Contexte : adhérents (dont mineurs), licences FFHM, poids de corps, alertes blessure possibles, cotisations.
+
+## Secrets et config
+
+- Jamais de secrets en dur ; uniquement variables d'environnement
+- Ne pas committer `.env*` (sauf `.env.example` sans valeurs sensibles)
+- Ne pas logger mots de passe, tokens, PII
+
+## Entrées et API
+
+- Valider / sanitizer toute entrée aux frontières (Zod, DTO)
+- Requêtes paramétrées / ORM uniquement
+- Erreurs client génériques ; pas de stack traces exposées
+
+## Authn / Authz
+
+- Auth et autorisation **côté serveur**
+- Contrôle d'accès par rôle ; jamais se fier au seul UI
+- Empêcher IDOR / BOLA
+- 2FA prévue pour coachs et président
+
+## Données sensibles et RGPD
+
+- Minimisation (ex. date/type attestation santé, pas le scan)
+- Mineurs : contact représentant légal obligatoire
+- Hébergement / sauvegardes UE
+- Imports publics : pseudonymiser dès l'import
+
+## Front
+
+- `rel="noopener noreferrer"` sur `target="_blank"`
+- Pas de `dangerouslySetInnerHTML` avec contenu non fiable

@@ -1,0 +1,22 @@
+---
+description: Ton rédactionnel FR anti-IA pour les textes UI
+globs: content/**/*.{ts,tsx},components/**/*.tsx,app/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Copy FR (anti-IA)
+
+Ton direct, concret, club / box.
+
+## Interdits
+
+- Tiret long `—` (et éviter `–`)
+- Points médians `·`
+- Formules creuses : découvrir, conçu pour, une seule vue, centraliser, franchir le pas
+
+## Préférés
+
+- Vocabulaire métier : séance, charge, record, engagement, licence, coach
+- Séparateurs : virgule, point, `-`, `/`
+
+Source : `content/site.ts`.

@@ -1,0 +1,32 @@
+---
+description: Contexte métier et contraintes du projet AirTime Weightlifting
+alwaysApply: true
+---
+
+# AirTime Weightlifting
+
+Plateforme web (PFE) pour le club d'haltérophilie **AirTime Weightlifting** (FFHM), lié à la box CrossFit [AirTime Training](https://www.airtime-training.fr/) à Bois-d'Arcy.
+
+## Périmètre produit
+
+- Gestion : adhérents, licences, cotisations, validité santé
+- Performance : séances, charges, records (arraché, épaulé-jeté, total, squats)
+- Compétitions : engagements, résultats
+- Plus tard : analyse / IA (prédiction total, charges, stagnation) - le coach valide toujours
+
+Ce n'est **pas** un clone du site marketing CrossFit. L'UI sert le club haltéro et les coachs.
+
+**Usage principal : téléphone** (saisie en salle). Concevoir mobile-first (voir `mobile-first.mdc`).
+
+## Stack
+
+- Next.js (App Router) + React + TypeScript + Tailwind CSS 4
+- Installer uniquement le nécessaire ; pas de lib UI / state sans besoin réel
+- Textes et liens publics dans `content/site.ts`
+- Composants : `components/home`, `components/layout`, `components/ui`, `components/auth`
+
+## Références
+
+- Rapport PFE : `Rapport-pfe-CHANG Toma.docx.pdf`
+- Box : https://www.airtime-training.fr/
+- Logo : `public/airtime-logo.png`

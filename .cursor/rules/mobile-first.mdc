@@ -1,0 +1,26 @@
+---
+description: Mobile-first obligatoire - usage principal sur téléphone
+alwaysApply: true
+---
+
+# Mobile-first
+
+L'app est **principalement utilisée sur téléphone**. Desktop = enhancement.
+
+## Règles
+
+- Styles **base = mobile**, puis `sm:` / `md:` / `lg:`
+- Zones tactiles ≥ 44px ; CTA souvent `w-full` sur mobile
+- Inputs en `text-base` (16px) pour éviter le zoom iOS
+- Texte lisible : pas de `text-[0.65rem]` ni tracking extrême sur labels/CTA mobiles
+- Nav mobile utilisable (menu hamburger)
+- `safe-area-inset-*` pour encoche / home indicator
+- Sur mon-espace : image compacte, formulaire prioritaire
+
+```tsx
+// ❌ BAD
+className="text-[0.65rem] tracking-[0.22em]"
+
+// ✅ GOOD
+className="text-xs tracking-[0.14em] sm:tracking-[0.18em]"
+```

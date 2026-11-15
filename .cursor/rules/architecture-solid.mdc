@@ -1,0 +1,37 @@
+---
+description: Architecture SOLID et organisation du code
+alwaysApply: true
+---
+
+# Architecture
+
+## Principes
+
+- **SRP** : un composant = un rôle (Hero, Header, ExternalLink…)
+- **DIP** : copy / config dans `content/site.ts`, pas hardcodés dans les JSX
+- **DRY** : liens externes via `ExternalLink` ; pas de duplication de coords / URLs
+- Typage strict : pas de `any` ; props explicites
+
+## Structure attendue
+
+```
+app/                 # routes App Router
+components/home/     # sections page d'accueil
+components/layout/   # header, footer, mobile nav
+components/auth/     # mon-espace / login
+components/ui/       # primitives réutilisables
+content/site.ts      # contenus et constantes publiques
+public/              # assets
+```
+
+## À faire / à éviter
+
+```tsx
+// ❌ BAD
+<p>Adhérents, séances…</p>
+
+// ✅ GOOD
+<p>{heroCopy.support}</p>
+```
+
+- Sécurité / RGPD : voir `security.mdc`
