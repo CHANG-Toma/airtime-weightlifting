@@ -1,7 +1,18 @@
-import { Role } from "@prisma/client";
+import { Exercise, Role } from "@prisma/client";
 import { analyzeCompetence } from "@/lib/analysis/competence";
 import { recommendLoads } from "@/lib/analysis/prediction";
+import { trackedExercises } from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
+import { prescribeBlocks } from "@/lib/training/prescribe";
+
+function bestForExercise(
+  records: { exercise: Exercise; weightKg: number }[],
+  exercise: Exercise,
+) {
+  const matches = records.filter((record) => record.exercise === exercise);
+  if (matches.length === 0) return null;
+  return Math.max(...matches.map((record) => record.weightKg));
+}
 
 export async function getAthleteStats(athleteId: string) {
   const athlete = await prisma.user.findFirst({
@@ -12,7 +23,10 @@ export async function getAthleteStats(athleteId: string) {
         orderBy: [{ exercise: "asc" }, { weightKg: "desc" }],
       },
       trainingSessions: {
-        include: { sets: true },
+        include: {
+          sets: true,
+          slot: { select: { id: true, title: true, startsAt: true } },
+        },
         orderBy: { date: "desc" },
         take: 8,
       },
@@ -29,13 +43,23 @@ export async function getAthleteStats(athleteId: string) {
 
   const since30 = new Date();
   since30.setDate(since30.getDate() - 30);
+  const since7 = new Date();
+  since7.setDate(since7.getDate() - 7);
 
-  const sessionsLast30Days = await prisma.trainingSession.count({
-    where: {
-      userId: athleteId,
-      date: { gte: since30 },
-    },
-  });
+  const [sessionsLast30Days, sessionsLast7Days] = await Promise.all([
+    prisma.trainingSession.count({
+      where: {
+        userId: athleteId,
+        date: { gte: since30 },
+      },
+    }),
+    prisma.trainingSession.count({
+      where: {
+        userId: athleteId,
+        date: { gte: since7 },
+      },
+    }),
+  ]);
 
   const competence = analyzeCompetence({
     records: athlete.personalRecords,
@@ -67,6 +91,29 @@ export async function getAthleteStats(athleteId: string) {
     take: 20,
   });
 
+  const nextProgrammedSlot = await prisma.trainingSlot.findFirst({
+    where: {
+      startsAt: { gte: new Date() },
+      workoutBlocks: { some: {} },
+    },
+    include: { workoutBlocks: { orderBy: { order: "asc" } } },
+    orderBy: { startsAt: "asc" },
+  });
+
+  const nextProgram = nextProgrammedSlot
+    ? {
+        id: nextProgrammedSlot.id,
+        title: nextProgrammedSlot.title,
+        startsAt: nextProgrammedSlot.startsAt,
+        endsAt: nextProgrammedSlot.endsAt,
+        coachName: nextProgrammedSlot.coachName,
+        blocks: prescribeBlocks(
+          nextProgrammedSlot.workoutBlocks,
+          athlete.personalRecords,
+        ),
+      }
+    : null;
+
   return {
     athlete: {
       id: athlete.id,
@@ -85,9 +132,19 @@ export async function getAthleteStats(athleteId: string) {
       frontSquat: recommendLoads(competence.lifts.frontSquat),
       backSquat: recommendLoads(competence.lifts.backSquat),
     },
+    movementStats: trackedExercises.map((exercise) => {
+      const bestKg = bestForExercise(athlete.personalRecords, exercise);
+      return {
+        exercise,
+        bestKg,
+        loads: recommendLoads(bestKg),
+      };
+    }),
     records: athlete.personalRecords,
     sessions: athlete.trainingSessions,
     sessionsLast30Days,
+    sessionsLast7Days,
+    nextProgram,
     reservations: reservations.map((reservation) => ({
       id: reservation.id,
       title: reservation.slot.title,

@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { parseTrainingSlotForm } from "@/lib/validation/forms";
+import {
+  parseTrainingSlotForm,
+  parseWorkoutBlockForm,
+} from "@/lib/validation/forms";
 
 export type TrainingActionState = {
   ok: boolean;
@@ -82,4 +85,53 @@ export async function cancelReservation(formData: FormData) {
 
   revalidatePath("/dashboard/adherent");
   revalidatePath("/dashboard/coach/entrainement");
+}
+
+export async function addWorkoutBlock(
+  _prev: TrainingActionState | null,
+  formData: FormData,
+): Promise<TrainingActionState> {
+  await requireStaff();
+
+  let input;
+  try {
+    input = parseWorkoutBlockForm(formData);
+  } catch {
+    return {
+      ok: false,
+      message: "Vérifie exercice, pourcentage, séries et reps.",
+    };
+  }
+
+  const slot = await prisma.trainingSlot.findUnique({
+    where: { id: input.slotId },
+    select: { id: true, _count: { select: { workoutBlocks: true } } },
+  });
+  if (!slot) {
+    return { ok: false, message: "Créneau introuvable." };
+  }
+
+  await prisma.workoutBlock.create({
+    data: {
+      slotId: input.slotId,
+      order: slot._count.workoutBlocks,
+      exercise: input.exercise,
+      pctOfMax: input.pctOfMax,
+      sets: input.sets,
+      reps: input.reps,
+      coachingTip: input.coachingTip,
+    },
+  });
+
+  revalidateTraining();
+  return { ok: true, message: "Bloc ajouté." };
+}
+
+export async function deleteWorkoutBlock(formData: FormData) {
+  await requireStaff();
+  const blockId = String(formData.get("blockId") ?? "");
+  if (!blockId) return;
+
+  await prisma.workoutBlock.delete({ where: { id: blockId } });
+  revalidateTraining();
 }

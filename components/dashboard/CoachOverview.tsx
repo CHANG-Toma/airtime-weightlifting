@@ -41,7 +41,7 @@ export function CoachOverview({ userName }: { userName: string }) {
           <li key={link.href}>
             <Link
               href={link.href}
-              className="flex min-h-16 flex-col justify-center rounded-2xl border border-border bg-surface px-5 py-4 transition-colors hover:border-navy"
+              className="flex min-h-16 cursor-pointer flex-col justify-center rounded-2xl border border-border bg-surface px-5 py-4 transition-colors hover:border-navy hover:bg-navy/5"
             >
               <span className="text-base font-medium text-ink">{link.label}</span>
               <span className="mt-1 text-sm text-muted">{link.hint}</span>

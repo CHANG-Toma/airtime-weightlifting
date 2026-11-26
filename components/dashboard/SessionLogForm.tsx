@@ -8,16 +8,11 @@ import {
 } from "@/app/actions/sessions";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { fieldClass, submitClass } from "@/components/dashboard/forms";
-import { exerciseLabels } from "@/lib/data/dashboard";
+import { exerciseLabels, trackedExercises } from "@/lib/data/dashboard";
 
 const initialState: ActionState = { ok: false, message: "" };
 
-const exercises: Exercise[] = [
-  Exercise.SNATCH,
-  Exercise.CLEAN_AND_JERK,
-  Exercise.FRONT_SQUAT,
-  Exercise.BACK_SQUAT,
-];
+const exercises = trackedExercises;
 
 export function SessionLogForm() {
   const [state, action, pending] = useActionState(logSessionSet, initialState);

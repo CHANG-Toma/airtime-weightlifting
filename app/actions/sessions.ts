@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { maybeUpdatePersonalRecord } from "@/lib/records/update";
-import { parseSessionSetForm } from "@/lib/validation/forms";
+import {
+  parseScoreWorkoutBlockForm,
+  parseSessionSetForm,
+} from "@/lib/validation/forms";
 
 export type ActionState = {
   ok: boolean;
@@ -101,6 +104,104 @@ export async function logSessionSet(
     message: recordBroken
       ? "Série enregistrée. Nouveau record !"
       : "Série enregistrée.",
+    recordBroken,
+  };
+}
+
+/** Adhérent note un bloc programmé (charge réalisée). */
+export async function scoreWorkoutBlock(
+  _prev: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  let session;
+  try {
+    session = await requireSession([Role.ADHERENT, Role.BOX]);
+  } catch {
+    redirect("/mon-espace");
+  }
+
+  let input;
+  try {
+    input = parseScoreWorkoutBlockForm(formData);
+  } catch {
+    return { ok: false, message: "Vérifie la charge notée." };
+  }
+
+  const block = await prisma.workoutBlock.findUnique({
+    where: { id: input.workoutBlockId },
+    include: { slot: { select: { id: true, startsAt: true } } },
+  });
+  if (!block) {
+    return { ok: false, message: "Bloc introuvable." };
+  }
+
+  const day = new Date(block.slot.startsAt);
+  day.setHours(12, 0, 0, 0);
+
+  let training = await prisma.trainingSession.findFirst({
+    where: { userId: session.id, slotId: block.slotId },
+  });
+
+  if (!training) {
+    training = await prisma.trainingSession.create({
+      data: {
+        userId: session.id,
+        slotId: block.slotId,
+        date: day,
+      },
+    });
+  }
+
+  const sets = input.sets ?? block.sets;
+  const reps = input.reps ?? block.reps;
+
+  const existingSet = await prisma.sessionSet.findFirst({
+    where: {
+      sessionId: training.id,
+      workoutBlockId: block.id,
+    },
+  });
+
+  if (existingSet) {
+    await prisma.sessionSet.update({
+      where: { id: existingSet.id },
+      data: {
+        exercise: block.exercise,
+        weightKg: input.weightKg,
+        sets,
+        reps,
+      },
+    });
+  } else {
+    await prisma.sessionSet.create({
+      data: {
+        sessionId: training.id,
+        workoutBlockId: block.id,
+        exercise: block.exercise,
+        weightKg: input.weightKg,
+        sets,
+        reps,
+      },
+    });
+  }
+
+  const recordBroken = await maybeUpdatePersonalRecord({
+    userId: session.id,
+    exercise: block.exercise,
+    weightKg: input.weightKg,
+    achievedAt: day,
+  });
+
+  revalidatePath("/dashboard/adherent");
+  revalidatePath("/dashboard/coach");
+  revalidatePath("/dashboard/coach/entrainement");
+  revalidatePath("/dashboard/coach/adherents");
+
+  return {
+    ok: true,
+    message: recordBroken
+      ? "Bloc noté. Nouveau record !"
+      : "Bloc noté.",
     recordBroken,
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import {
   createTrainingSlot,
   type TrainingActionState,
@@ -10,22 +10,27 @@ import { fieldClass, labelClass, submitClass } from "@/components/dashboard/form
 
 const initialState: TrainingActionState = { ok: false, message: "" };
 
-export function TrainingSlotForm({ defaultCoach }: { defaultCoach: string }) {
+export function TrainingSlotForm({
+  defaultCoach,
+  defaultDate,
+  onSuccess,
+}: {
+  defaultCoach: string;
+  defaultDate?: string;
+  onSuccess?: () => void;
+}) {
   const [state, action, pending] = useActionState(
     createTrainingSlot,
     initialState,
   );
   const copy = dashboardCopy.trainingPage;
 
-  return (
-    <form
-      action={action}
-      className="space-y-3 rounded-2xl border border-border bg-surface p-4"
-    >
-      <h3 className="font-display text-xs uppercase tracking-[0.14em] text-navy">
-        {copy.createTitle}
-      </h3>
+  useEffect(() => {
+    if (state.ok) onSuccess?.();
+  }, [state, onSuccess]);
 
+  return (
+    <form action={action} className="space-y-3">
       <label className="block">
         <span className={labelClass}>{copy.titleField}</span>
         <input
@@ -37,9 +42,16 @@ export function TrainingSlotForm({ defaultCoach }: { defaultCoach: string }) {
       </label>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <label className="block col-span-2 sm:col-span-1">
+        <label className="col-span-2 block sm:col-span-1">
           <span className={labelClass}>{copy.date}</span>
-          <input name="date" type="date" required className={`${fieldClass} text-base`} />
+          <input
+            name="date"
+            type="date"
+            required
+            defaultValue={defaultDate}
+            key={defaultDate ?? "date"}
+            className={`${fieldClass} text-base`}
+          />
         </label>
         <label className="block">
           <span className={labelClass}>{copy.startTime}</span>
@@ -95,11 +107,8 @@ export function TrainingSlotForm({ defaultCoach }: { defaultCoach: string }) {
         {copy.openToBox}
       </label>
 
-      {state.message ? (
-        <p
-          className={`text-sm ${state.ok ? "text-navy" : "text-red-700"}`}
-          role="status"
-        >
+      {state.message && !state.ok ? (
+        <p className="text-sm text-red-700" role="status">
           {state.message}
         </p>
       ) : null}

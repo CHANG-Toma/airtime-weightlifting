@@ -230,3 +230,47 @@ export function parseTrainingSlotForm(formData: FormData) {
     openToBox: formData.get("openToBox") === "on",
   });
 }
+
+export const workoutBlockSchema = z.object({
+  slotId: z.string().min(1),
+  exercise: exerciseEnum,
+  pctOfMax: z.number().positive().max(120),
+  sets: z.number().int().min(1).max(20),
+  reps: z.number().int().min(1).max(50),
+  coachingTip: z.string().trim().max(200).nullable(),
+});
+
+export function parseWorkoutBlockForm(formData: FormData) {
+  return workoutBlockSchema.parse({
+    slotId: String(formData.get("slotId") ?? ""),
+    exercise: String(formData.get("exercise")),
+    pctOfMax: requiredFloat(formData.get("pctOfMax")),
+    sets: requiredInt(formData.get("sets")),
+    reps: requiredInt(formData.get("reps")),
+    coachingTip: String(formData.get("coachingTip") ?? "").trim() || null,
+  });
+}
+
+export const scoreWorkoutBlockSchema = z.object({
+  workoutBlockId: z.string().min(1),
+  weightKg: z.number().positive().max(500),
+  sets: z.number().int().min(1).max(20).optional(),
+  reps: z.number().int().min(1).max(50).optional(),
+});
+
+export function parseScoreWorkoutBlockForm(formData: FormData) {
+  const setsRaw = formData.get("sets");
+  const repsRaw = formData.get("reps");
+  return scoreWorkoutBlockSchema.parse({
+    workoutBlockId: String(formData.get("workoutBlockId") ?? ""),
+    weightKg: requiredFloat(formData.get("weightKg")),
+    sets:
+      setsRaw != null && String(setsRaw).trim() !== ""
+        ? requiredInt(setsRaw)
+        : undefined,
+    reps:
+      repsRaw != null && String(repsRaw).trim() !== ""
+        ? requiredInt(repsRaw)
+        : undefined,
+  });
+}

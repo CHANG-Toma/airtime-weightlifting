@@ -41,6 +41,25 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+a,
+button,
+summary,
+[role="button"],
+label[for],
+input[type="checkbox"],
+input[type="radio"],
+input[type="submit"],
+input[type="button"],
+select {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--navy) 25%, white);
   color: var(--ink);
@@ -66,6 +85,39 @@ body {
   }
 }
 
+@keyframes calendar-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes calendar-collapse-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@keyframes day-swap {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-rise {
   animation: rise-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -80,6 +132,15 @@ body {
 
 .animate-rise-delay-3 {
   animation-delay: 0.36s;
+}
+
+.animate-calendar-expand {
+  animation: calendar-expand 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.animate-day-swap {
+  animation: day-swap 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-media {
@@ -117,6 +178,8 @@ body {
   .animate-rise-delay-1,
   .animate-rise-delay-2,
   .animate-rise-delay-3,
+  .animate-calendar-expand,
+  .animate-day-swap,
   .hero-media {
     animation: none !important;
   }

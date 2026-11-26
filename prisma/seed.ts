@@ -65,6 +65,10 @@ const athletes: AthleteSeed[] = [
       { exercise: Exercise.CLEAN_AND_JERK, weightKg: 78, daysAgo: 39 },
       { exercise: Exercise.FRONT_SQUAT, weightKg: 95, daysAgo: 59 },
       { exercise: Exercise.BACK_SQUAT, weightKg: 110, daysAgo: 67 },
+      { exercise: Exercise.POWER_SNATCH, weightKg: 50, daysAgo: 40 },
+      { exercise: Exercise.OVERHEAD_SQUAT, weightKg: 55, daysAgo: 48 },
+      { exercise: Exercise.SNATCH_PULL, weightKg: 80, daysAgo: 33 },
+      { exercise: Exercise.DEADLIFT, weightKg: 120, daysAgo: 61 },
     ],
     session: {
       daysAgo: 2,
@@ -96,6 +100,10 @@ const athletes: AthleteSeed[] = [
         source: RecordSource.COMPETITION,
       },
       { exercise: Exercise.BACK_SQUAT, weightKg: 140, daysAgo: 52 },
+      { exercise: Exercise.POWER_CLEAN, weightKg: 95, daysAgo: 28 },
+      { exercise: Exercise.CLEAN_PULL, weightKg: 130, daysAgo: 36 },
+      { exercise: Exercise.PUSH_PRESS, weightKg: 75, daysAgo: 44 },
+      { exercise: Exercise.DEADLIFT, weightKg: 160, daysAgo: 50 },
     ],
     session: {
       daysAgo: 3,
@@ -422,6 +430,52 @@ async function main() {
     return { startsAt, endsAt };
   }
 
+  const clubToday = await prisma.trainingSlot.create({
+    data: {
+      title: "Séance du jour",
+      notes: "Technique + force — charges en % du max",
+      ...slotRange(0, 19),
+      capacity: 10,
+      coachName: "Olwen Coach",
+      openToBox: false,
+      workoutBlocks: {
+        create: [
+          {
+            order: 0,
+            exercise: Exercise.SNATCH,
+            pctOfMax: 70,
+            sets: 3,
+            reps: 2,
+            coachingTip: "Vitesse sous la barre, réception stable.",
+          },
+          {
+            order: 1,
+            exercise: Exercise.SNATCH,
+            pctOfMax: 80,
+            sets: 2,
+            reps: 1,
+            coachingTip: "Un seul focus technique par série.",
+          },
+          {
+            order: 2,
+            exercise: Exercise.CLEAN_AND_JERK,
+            pctOfMax: 75,
+            sets: 3,
+            reps: 2,
+          },
+          {
+            order: 3,
+            exercise: Exercise.FRONT_SQUAT,
+            pctOfMax: 80,
+            sets: 3,
+            reps: 3,
+            coachingTip: "Coudes hauts, descente contrôlée.",
+          },
+        ],
+      },
+    },
+  });
+
   const clubUpcoming = await prisma.trainingSlot.create({
     data: {
       title: "Technique arraché",
@@ -430,6 +484,31 @@ async function main() {
       capacity: 10,
       coachName: "Olwen Coach",
       openToBox: false,
+      workoutBlocks: {
+        create: [
+          {
+            order: 0,
+            exercise: Exercise.SNATCH_PULL,
+            pctOfMax: 90,
+            sets: 4,
+            reps: 3,
+          },
+          {
+            order: 1,
+            exercise: Exercise.POWER_SNATCH,
+            pctOfMax: 70,
+            sets: 3,
+            reps: 2,
+          },
+          {
+            order: 2,
+            exercise: Exercise.BACK_SQUAT,
+            pctOfMax: 75,
+            sets: 4,
+            reps: 3,
+          },
+        ],
+      },
     },
   });
 
@@ -456,6 +535,8 @@ async function main() {
 
   await prisma.reservation.createMany({
     data: [
+      { slotId: clubToday.id, userId: byEmail["adherent@airtime.local"].id },
+      { slotId: clubToday.id, userId: byEmail["julien@airtime.local"].id },
       { slotId: clubUpcoming.id, userId: byEmail["adherent@airtime.local"].id },
       { slotId: clubUpcoming.id, userId: byEmail["camille@airtime.local"].id },
       { slotId: clubOpen.id, userId: boxMember.id },

@@ -1,14 +1,59 @@
 import { Exercise, Role } from "@prisma/client";
-import { estimateNextTotal } from "@/lib/analysis/prediction";
+import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
 import { getNearbyCompetitionsCatalog } from "@/lib/data/nearby-competitions";
 import { prisma } from "@/lib/db";
+import {
+  endOfDay,
+  pickTodaysSlot,
+  prescribeBlocks,
+  startOfDay,
+} from "@/lib/training/prescribe";
 
 export const exerciseLabels: Record<Exercise, string> = {
   SNATCH: "Arraché",
   CLEAN_AND_JERK: "Épaulé-jeté",
   FRONT_SQUAT: "Squat avant",
   BACK_SQUAT: "Squat arrière",
+  POWER_SNATCH: "Arraché puissance",
+  POWER_CLEAN: "Épaulé puissance",
+  OVERHEAD_SQUAT: "Squat overhead",
+  SNATCH_PULL: "Tiré arraché",
+  CLEAN_PULL: "Tiré épaulé",
+  DEADLIFT: "Soulevé de terre",
+  PUSH_PRESS: "Push press",
   OTHER: "Autre",
+};
+
+/** Mouvements suivis pour la fiche stats coach (hors OTHER). */
+export const trackedExercises: Exercise[] = [
+  Exercise.SNATCH,
+  Exercise.CLEAN_AND_JERK,
+  Exercise.FRONT_SQUAT,
+  Exercise.BACK_SQUAT,
+  Exercise.POWER_SNATCH,
+  Exercise.POWER_CLEAN,
+  Exercise.OVERHEAD_SQUAT,
+  Exercise.SNATCH_PULL,
+  Exercise.CLEAN_PULL,
+  Exercise.DEADLIFT,
+  Exercise.PUSH_PRESS,
+];
+
+export const exerciseGroups = {
+  olympic: [Exercise.SNATCH, Exercise.CLEAN_AND_JERK] as const,
+  strength: [
+    Exercise.FRONT_SQUAT,
+    Exercise.BACK_SQUAT,
+    Exercise.DEADLIFT,
+  ] as const,
+  accessory: [
+    Exercise.POWER_SNATCH,
+    Exercise.POWER_CLEAN,
+    Exercise.OVERHEAD_SQUAT,
+    Exercise.SNATCH_PULL,
+    Exercise.CLEAN_PULL,
+    Exercise.PUSH_PRESS,
+  ] as const,
 };
 
 const HEALTH_ALERT_DAYS = 30;
@@ -144,6 +189,72 @@ export async function getAdherentDashboard(userId: string) {
     take: 8,
   });
 
+  const calendarFrom = startOfDay(today);
+  calendarFrom.setDate(calendarFrom.getDate() - 45);
+  const calendarTo = endOfDay(today);
+  calendarTo.setDate(calendarTo.getDate() + 60);
+
+  const calendarSlots = await prisma.trainingSlot.findMany({
+    where: {
+      startsAt: { gte: calendarFrom, lte: calendarTo },
+      ...(user.role === Role.BOX ? { openToBox: true } : {}),
+    },
+    include: {
+      workoutBlocks: { orderBy: { order: "asc" } },
+    },
+    orderBy: { startsAt: "asc" },
+  });
+
+  const allBlockIds = calendarSlots.flatMap((slot) =>
+    slot.workoutBlocks.map((block) => block.id),
+  );
+  const scoredRows =
+    allBlockIds.length === 0
+      ? []
+      : await prisma.sessionSet.findMany({
+          where: {
+            workoutBlockId: { in: allBlockIds },
+            session: { userId },
+          },
+          select: { workoutBlockId: true, weightKg: true },
+        });
+  const scoredByBlock = new Map<string, number>();
+  for (const row of scoredRows) {
+    if (row.workoutBlockId) scoredByBlock.set(row.workoutBlockId, row.weightKg);
+  }
+
+  const trainingCalendar = calendarSlots.map((slot) => ({
+    id: slot.id,
+    title: slot.title,
+    notes: slot.notes,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    coachName: slot.coachName,
+    blocks: prescribeBlocks(slot.workoutBlocks, allRecords).map((block) => ({
+      ...block,
+      scoredKg: scoredByBlock.get(block.id) ?? null,
+    })),
+  }));
+
+  const todaysSlot = pickTodaysSlot(
+    calendarSlots.filter(
+      (slot) =>
+        slot.startsAt >= startOfDay(today) && slot.startsAt <= endOfDay(today),
+    ),
+  );
+  const todayWorkout = todaysSlot
+    ? trainingCalendar.find((slot) => slot.id === todaysSlot.id) ?? null
+    : null;
+
+  const movementStats = trackedExercises.map((exercise) => {
+    const bestKg = bestRecord(allRecords, exercise);
+    return {
+      exercise,
+      bestKg,
+      loads: recommendLoads(bestKg),
+    };
+  });
+
   return {
     user,
     records,
@@ -155,6 +266,9 @@ export async function getAdherentDashboard(userId: string) {
     sessionsThisWeek,
     prediction,
     isBox: user.role === Role.BOX,
+    todayWorkout,
+    trainingCalendar,
+    movementStats,
     openSlots: openSlots.map((slot) => ({
       id: slot.id,
       title: slot.title,
@@ -472,7 +586,8 @@ export async function getCoachTrainingBoard() {
         include: { user: { select: { id: true, name: true, role: true } } },
         orderBy: { createdAt: "asc" },
       },
-      _count: { select: { reservations: true } },
+      workoutBlocks: { orderBy: { order: "asc" } },
+      _count: { select: { reservations: true, workoutBlocks: true } },
     },
     orderBy: { startsAt: "asc" },
   });

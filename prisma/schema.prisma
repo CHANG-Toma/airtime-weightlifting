@@ -19,6 +19,13 @@ enum Exercise {
   CLEAN_AND_JERK
   FRONT_SQUAT
   BACK_SQUAT
+  POWER_SNATCH
+  POWER_CLEAN
+  OVERHEAD_SQUAT
+  SNATCH_PULL
+  CLEAN_PULL
+  DEADLIFT
+  PUSH_PRESS
   OTHER
 }
 
@@ -79,27 +86,35 @@ model AthleteProfile {
 model TrainingSession {
   id        String   @id @default(cuid())
   userId    String
+  slotId    String?
   date      DateTime @db.Date
   notes     String?
   createdAt DateTime @default(now())
 
-  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slot TrainingSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
   sets SessionSet[]
 
   @@index([userId, date])
+  @@index([slotId])
+  @@unique([userId, slotId])
 }
 
 model SessionSet {
-  id        String   @id @default(cuid())
-  sessionId String
-  exercise  Exercise
-  weightKg  Float
-  reps      Int
-  sets      Int      @default(1)
+  id             String   @id @default(cuid())
+  sessionId      String
+  workoutBlockId String?
+  exercise       Exercise
+  weightKg       Float
+  reps           Int
+  sets           Int      @default(1)
 
-  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session      TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  workoutBlock WorkoutBlock?   @relation(fields: [workoutBlockId], references: [id], onDelete: SetNull)
 
   @@index([sessionId])
+  @@index([workoutBlockId])
+  @@unique([sessionId, workoutBlockId])
 }
 
 model PersonalRecord {
@@ -184,9 +199,29 @@ model TrainingSlot {
   openToBox    Boolean  @default(false)
   createdAt    DateTime @default(now())
 
-  reservations Reservation[]
+  reservations     Reservation[]
+  workoutBlocks    WorkoutBlock[]
+  trainingSessions TrainingSession[]
 
   @@index([startsAt])
+}
+
+/** Bloc barre programmé (Strivee-like) : % du max → kg côté athlète. */
+model WorkoutBlock {
+  id           String   @id @default(cuid())
+  slotId       String
+  order        Int      @default(0)
+  exercise     Exercise
+  pctOfMax     Float
+  sets         Int      @default(3)
+  reps         Int      @default(2)
+  coachingTip  String?
+  createdAt    DateTime @default(now())
+
+  slot    TrainingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  results SessionSet[]
+
+  @@index([slotId, order])
 }
 
 model Reservation {
