@@ -1,16 +1,9 @@
 import { dashboardCopy } from "@/components/dashboard/copy";
+import { formatDate } from "@/components/dashboard/format";
 import { exerciseLabels } from "@/lib/data/dashboard";
 import type { getAdherentDashboard } from "@/lib/data/dashboard";
 
 type Data = Awaited<ReturnType<typeof getAdherentDashboard>>;
-
-function formatDate(value: Date) {
-  return new Intl.DateTimeFormat("fr-FR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(value);
-}
 
 export function AdherentDashboard({ data }: { data: Data }) {
   const { user, records, sessions } = data;

@@ -1,6 +1,311 @@
-import { PrismaClient, Role, Exercise, RecordSource } from "@prisma/client";
+import {
+  PrismaClient,
+  Role,
+  Exercise,
+  RecordSource,
+  EntryStatus,
+} from "@prisma/client";
 
 const prisma = new PrismaClient();
+
+function daysAgo(days: number) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() - days);
+  return date;
+}
+
+function daysFromNow(days: number) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+type AthleteSeed = {
+  email: string;
+  name: string;
+  peppyMemberId: string;
+  birthDate: string;
+  weightCategory: string;
+  ffhmLicence: string;
+  guardianContact?: string;
+  healthAttestationType: string;
+  healthInDays: number;
+  membershipInDays: number;
+  bodyWeightKg: number;
+  records: {
+    exercise: Exercise;
+    weightKg: number;
+    daysAgo: number;
+    source?: RecordSource;
+  }[];
+  session?: {
+    daysAgo: number;
+    notes: string;
+    sets: { exercise: Exercise; weightKg: number; reps: number; sets: number }[];
+  };
+};
+
+const athletes: AthleteSeed[] = [
+  {
+    email: "adherent@airtime.local",
+    name: "Léa Haltéro",
+    peppyMemberId: "peppy-demo-adherent",
+    birthDate: "1998-04-12",
+    weightCategory: "59kg",
+    ffhmLicence: "FFHM-78-1001",
+    healthAttestationType: "questionnaire",
+    healthInDays: 220,
+    membershipInDays: 280,
+    bodyWeightKg: 58.2,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 62, daysAgo: 55 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 78, daysAgo: 39 },
+      { exercise: Exercise.FRONT_SQUAT, weightKg: 95, daysAgo: 59 },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 110, daysAgo: 67 },
+    ],
+    session: {
+      daysAgo: 2,
+      notes: "Séance technique arraché",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 40, reps: 3, sets: 3 },
+        { exercise: Exercise.SNATCH, weightKg: 50, reps: 2, sets: 3 },
+        { exercise: Exercise.FRONT_SQUAT, weightKg: 70, reps: 5, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "julien@airtime.local",
+    name: "Julien Box",
+    peppyMemberId: "peppy-demo-julien",
+    birthDate: "1995-11-03",
+    weightCategory: "73kg",
+    ffhmLicence: "FFHM-78-1002",
+    healthAttestationType: "certificat",
+    healthInDays: 18,
+    membershipInDays: 65,
+    bodyWeightKg: 71.5,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 85, daysAgo: 47 },
+      {
+        exercise: Exercise.CLEAN_AND_JERK,
+        weightKg: 105,
+        daysAgo: 35,
+        source: RecordSource.COMPETITION,
+      },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 140, daysAgo: 52 },
+    ],
+    session: {
+      daysAgo: 3,
+      notes: "Épaulé-jeté + squats",
+      sets: [
+        { exercise: Exercise.CLEAN_AND_JERK, weightKg: 80, reps: 2, sets: 4 },
+        { exercise: Exercise.BACK_SQUAT, weightKg: 120, reps: 3, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "noah@airtime.local",
+    name: "Noah Martin",
+    peppyMemberId: "peppy-demo-noah",
+    birthDate: "2001-07-21",
+    weightCategory: "81kg",
+    ffhmLicence: "FFHM-78-1003",
+    healthAttestationType: "questionnaire",
+    healthInDays: 95,
+    membershipInDays: 280,
+    bodyWeightKg: 79.4,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 98, daysAgo: 25 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 122, daysAgo: 18 },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 160, daysAgo: 42 },
+    ],
+    session: {
+      daysAgo: 1,
+      notes: "Volume arraché",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 80, reps: 2, sets: 5 },
+        { exercise: Exercise.SNATCH, weightKg: 90, reps: 1, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "camille@airtime.local",
+    name: "Camille Roux",
+    peppyMemberId: "peppy-demo-camille",
+    birthDate: "1999-02-14",
+    weightCategory: "64kg",
+    ffhmLicence: "FFHM-78-1004",
+    healthAttestationType: "questionnaire",
+    healthInDays: 9,
+    membershipInDays: 280,
+    bodyWeightKg: 63.1,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 68, daysAgo: 29 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 86, daysAgo: 22 },
+      { exercise: Exercise.FRONT_SQUAT, weightKg: 100, daysAgo: 58 },
+    ],
+    session: {
+      daysAgo: 2,
+      notes: "Prépa compétition",
+      sets: [
+        { exercise: Exercise.CLEAN_AND_JERK, weightKg: 70, reps: 2, sets: 4 },
+        { exercise: Exercise.FRONT_SQUAT, weightKg: 85, reps: 3, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "hugo@airtime.local",
+    name: "Hugo Bernard",
+    peppyMemberId: "peppy-demo-hugo",
+    birthDate: "1993-09-08",
+    weightCategory: "89kg",
+    ffhmLicence: "FFHM-78-1005",
+    healthAttestationType: "certificat",
+    healthInDays: 170,
+    membershipInDays: 22,
+    bodyWeightKg: 87.8,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 110, daysAgo: 70 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 135, daysAgo: 45 },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 185, daysAgo: 96 },
+    ],
+    session: {
+      daysAgo: 4,
+      notes: "Force squat",
+      sets: [
+        { exercise: Exercise.BACK_SQUAT, weightKg: 160, reps: 3, sets: 4 },
+        { exercise: Exercise.CLEAN_AND_JERK, weightKg: 110, reps: 2, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "ines@airtime.local",
+    name: "Inès Petit",
+    peppyMemberId: "peppy-demo-ines",
+    birthDate: "2010-05-30",
+    weightCategory: "49kg",
+    ffhmLicence: "FFHM-78-1006",
+    guardianContact: "parent.petit@email.fr / 06 12 34 56 78",
+    healthAttestationType: "questionnaire",
+    healthInDays: 50,
+    membershipInDays: 280,
+    bodyWeightKg: 48.0,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 42, daysAgo: 37 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 55, daysAgo: 24 },
+    ],
+    session: {
+      daysAgo: 1,
+      notes: "Initiation technique",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 30, reps: 3, sets: 4 },
+        { exercise: Exercise.CLEAN_AND_JERK, weightKg: 40, reps: 3, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "maxime@airtime.local",
+    name: "Maxime Durand",
+    peppyMemberId: "peppy-demo-maxime",
+    birthDate: "1997-12-01",
+    weightCategory: "73kg",
+    ffhmLicence: "FFHM-78-1007",
+    healthAttestationType: "questionnaire",
+    healthInDays: 200,
+    membershipInDays: 280,
+    bodyWeightKg: 72.3,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 92, daysAgo: 49 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 115, daysAgo: 32 },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 150, daysAgo: 74 },
+    ],
+    session: {
+      daysAgo: 5,
+      notes: "Séance totale",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 75, reps: 2, sets: 4 },
+        { exercise: Exercise.CLEAN_AND_JERK, weightKg: 95, reps: 2, sets: 4 },
+      ],
+    },
+  },
+  {
+    email: "sarah@airtime.local",
+    name: "Sarah Lefevre",
+    peppyMemberId: "peppy-demo-sarah",
+    birthDate: "2000-03-19",
+    weightCategory: "55kg",
+    ffhmLicence: "FFHM-78-1008",
+    healthAttestationType: "certificat",
+    healthInDays: 4,
+    membershipInDays: 90,
+    bodyWeightKg: 54.6,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 58, daysAgo: 63 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 72, daysAgo: 41 },
+      { exercise: Exercise.FRONT_SQUAT, weightKg: 88, daysAgo: 88 },
+    ],
+    session: {
+      daysAgo: 16,
+      notes: "Retour après pause",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 45, reps: 3, sets: 3 },
+        { exercise: Exercise.FRONT_SQUAT, weightKg: 70, reps: 5, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "thomas@airtime.local",
+    name: "Thomas Girard",
+    peppyMemberId: "peppy-demo-thomas",
+    birthDate: "1994-06-11",
+    weightCategory: "96kg",
+    ffhmLicence: "FFHM-78-1009",
+    healthAttestationType: "questionnaire",
+    healthInDays: 140,
+    membershipInDays: 280,
+    bodyWeightKg: 94.2,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 118, daysAgo: 21 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 145, daysAgo: 16 },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 200, daysAgo: 56 },
+    ],
+    session: {
+      daysAgo: 1,
+      notes: "Charges élevées",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 100, reps: 1, sets: 4 },
+        { exercise: Exercise.BACK_SQUAT, weightKg: 180, reps: 2, sets: 3 },
+      ],
+    },
+  },
+  {
+    email: "emma@airtime.local",
+    name: "Emma Moreau",
+    peppyMemberId: "peppy-demo-emma",
+    birthDate: "2002-08-27",
+    weightCategory: "71kg",
+    ffhmLicence: "FFHM-78-1010",
+    healthAttestationType: "questionnaire",
+    healthInDays: 250,
+    membershipInDays: 280,
+    bodyWeightKg: 69.7,
+    records: [
+      { exercise: Exercise.SNATCH, weightKg: 74, daysAgo: 27 },
+      { exercise: Exercise.CLEAN_AND_JERK, weightKg: 92, daysAgo: 19 },
+      { exercise: Exercise.BACK_SQUAT, weightKg: 125, daysAgo: 66 },
+    ],
+    session: {
+      daysAgo: 3,
+      notes: "Technique + volume",
+      sets: [
+        { exercise: Exercise.SNATCH, weightKg: 55, reps: 3, sets: 4 },
+        { exercise: Exercise.CLEAN_AND_JERK, weightKg: 70, reps: 2, sets: 4 },
+      ],
+    },
+  },
+];
 
 async function main() {
   await prisma.sessionSet.deleteMany();
@@ -20,121 +325,142 @@ async function main() {
     },
   });
 
-  const adherent = await prisma.user.create({
+  const president = await prisma.user.create({
     data: {
-      email: "adherent@airtime.local",
-      name: "Léa Haltéro",
-      role: Role.ADHERENT,
-      peppyMemberId: "peppy-demo-adherent",
-      profile: {
-        create: {
-          birthDate: new Date("1998-04-12"),
-          weightCategory: "59kg",
-          ffhmLicence: "FFHM-DEMO-001",
-          healthAttestationType: "questionnaire",
-          healthAttestationExpiresAt: new Date("2027-06-30"),
-          membershipExpiresAt: new Date("2027-08-31"),
-          bodyWeightKg: 58.2,
-        },
-      },
+      email: "president@airtime.local",
+      name: "Président AirTime",
+      role: Role.PRESIDENT,
+      peppyMemberId: "peppy-demo-president",
     },
   });
 
-  const teammate = await prisma.user.create({
-    data: {
-      email: "julien@airtime.local",
-      name: "Julien Box",
-      role: Role.ADHERENT,
-      peppyMemberId: "peppy-demo-julien",
-      profile: {
-        create: {
-          birthDate: new Date("1995-11-03"),
-          weightCategory: "73kg",
-          ffhmLicence: "FFHM-DEMO-002",
-          healthAttestationType: "certificat",
-          healthAttestationExpiresAt: new Date("2026-12-15"),
-          membershipExpiresAt: new Date("2027-01-31"),
-          bodyWeightKg: 71.5,
+  const createdAthletes = [];
+  for (const athlete of athletes) {
+    const user = await prisma.user.create({
+      data: {
+        email: athlete.email,
+        name: athlete.name,
+        role: Role.ADHERENT,
+        peppyMemberId: athlete.peppyMemberId,
+        profile: {
+          create: {
+            birthDate: new Date(athlete.birthDate),
+            weightCategory: athlete.weightCategory,
+            ffhmLicence: athlete.ffhmLicence,
+            guardianContact: athlete.guardianContact,
+            healthAttestationType: athlete.healthAttestationType,
+            healthAttestationExpiresAt: daysFromNow(athlete.healthInDays),
+            membershipExpiresAt: daysFromNow(athlete.membershipInDays),
+            bodyWeightKg: athlete.bodyWeightKg,
+          },
         },
       },
+    });
+
+    await prisma.personalRecord.createMany({
+      data: athlete.records.map((record) => ({
+        userId: user.id,
+        exercise: record.exercise,
+        weightKg: record.weightKg,
+        achievedAt: daysAgo(record.daysAgo),
+        source: record.source ?? RecordSource.TRAINING,
+      })),
+    });
+
+    if (athlete.session) {
+      await prisma.trainingSession.create({
+        data: {
+          userId: user.id,
+          date: daysAgo(athlete.session.daysAgo),
+          notes: athlete.session.notes,
+          sets: { create: athlete.session.sets },
+        },
+      });
+    }
+
+    createdAthletes.push(user);
+  }
+
+  const byEmail = Object.fromEntries(
+    createdAthletes.map((user) => [user.email, user]),
+  );
+
+  const yvelines = await prisma.competition.create({
+    data: {
+      name: "Championnat des Yvelines",
+      date: daysFromNow(18),
+      location: "Versailles",
     },
   });
 
-  await prisma.personalRecord.createMany({
+  const openAirtime = await prisma.competition.create({
+    data: {
+      name: "Open AirTime décembre",
+      date: daysFromNow(10),
+      location: "Bois-d'Arcy",
+    },
+  });
+
+  await prisma.competitionEntry.createMany({
     data: [
       {
-        userId: adherent.id,
-        exercise: Exercise.SNATCH,
-        weightKg: 62,
-        achievedAt: new Date("2026-10-02"),
-        source: RecordSource.TRAINING,
+        competitionId: yvelines.id,
+        userId: byEmail["adherent@airtime.local"].id,
+        category: "59kg",
+        declaredTotal: 140,
+        status: EntryStatus.REGISTERED,
       },
       {
-        userId: adherent.id,
-        exercise: Exercise.CLEAN_AND_JERK,
-        weightKg: 78,
-        achievedAt: new Date("2026-10-18"),
-        source: RecordSource.TRAINING,
+        competitionId: yvelines.id,
+        userId: byEmail["camille@airtime.local"].id,
+        category: "64kg",
+        declaredTotal: 155,
+        status: EntryStatus.REGISTERED,
       },
       {
-        userId: adherent.id,
-        exercise: Exercise.BACK_SQUAT,
-        weightKg: 110,
-        achievedAt: new Date("2026-09-20"),
-        source: RecordSource.TRAINING,
+        competitionId: yvelines.id,
+        userId: byEmail["noah@airtime.local"].id,
+        category: "81kg",
+        declaredTotal: 220,
+        status: EntryStatus.DRAFT,
       },
       {
-        userId: teammate.id,
-        exercise: Exercise.SNATCH,
-        weightKg: 85,
-        achievedAt: new Date("2026-10-10"),
-        source: RecordSource.TRAINING,
+        competitionId: openAirtime.id,
+        userId: byEmail["julien@airtime.local"].id,
+        category: "73kg",
+        declaredTotal: 190,
+        status: EntryStatus.REGISTERED,
       },
       {
-        userId: teammate.id,
-        exercise: Exercise.CLEAN_AND_JERK,
-        weightKg: 105,
-        achievedAt: new Date("2026-10-22"),
-        source: RecordSource.COMPETITION,
+        competitionId: openAirtime.id,
+        userId: byEmail["maxime@airtime.local"].id,
+        category: "73kg",
+        declaredTotal: 205,
+        status: EntryStatus.REGISTERED,
+      },
+      {
+        competitionId: openAirtime.id,
+        userId: byEmail["thomas@airtime.local"].id,
+        category: "96kg",
+        declaredTotal: 260,
+        status: EntryStatus.REGISTERED,
+      },
+      {
+        competitionId: openAirtime.id,
+        userId: byEmail["emma@airtime.local"].id,
+        category: "71kg",
+        declaredTotal: 165,
+        status: EntryStatus.DRAFT,
       },
     ],
-  });
-
-  const session = await prisma.trainingSession.create({
-    data: {
-      userId: adherent.id,
-      date: new Date("2026-11-12"),
-      notes: "Séance technique arraché",
-      sets: {
-        create: [
-          { exercise: Exercise.SNATCH, weightKg: 40, reps: 3, sets: 3 },
-          { exercise: Exercise.SNATCH, weightKg: 50, reps: 2, sets: 3 },
-          { exercise: Exercise.FRONT_SQUAT, weightKg: 70, reps: 5, sets: 3 },
-        ],
-      },
-    },
-  });
-
-  await prisma.trainingSession.create({
-    data: {
-      userId: teammate.id,
-      date: new Date("2026-11-13"),
-      notes: "Épaulé-jeté + squats",
-      sets: {
-        create: [
-          { exercise: Exercise.CLEAN_AND_JERK, weightKg: 80, reps: 2, sets: 4 },
-          { exercise: Exercise.BACK_SQUAT, weightKg: 120, reps: 3, sets: 3 },
-        ],
-      },
-    },
   });
 
   console.log("Seed OK");
   console.log({
     coach: { email: coach.email, role: coach.role },
-    adherent: { email: adherent.email, role: adherent.role },
-    teammate: { email: teammate.email, role: teammate.role },
-    lastSessionId: session.id,
+    president: { email: president.email, role: president.role },
+    athletes: createdAthletes.length,
+    competitions: 2,
   });
 }
 
