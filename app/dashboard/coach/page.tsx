@@ -22,7 +22,7 @@ export default async function CoachDashboardPage() {
       userName={session.name}
       roleLabel={roleLabel(session.role)}
     >
-      <CoachOverview data={data} />
+      <CoachOverview data={data} userName={session.name} />
     </CoachShell>
   );
 }

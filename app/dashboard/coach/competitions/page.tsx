@@ -13,7 +13,7 @@ export const metadata = {
 
 export default async function CoachCompetitionsPage() {
   const session = await requireCoachSession();
-  const competitions = await getCoachCompetitions();
+  const data = await getCoachCompetitions();
 
   return (
     <CoachShell
@@ -22,7 +22,7 @@ export default async function CoachCompetitionsPage() {
       userName={session.name}
       roleLabel={roleLabel(session.role)}
     >
-      <CoachCompetitions competitions={competitions} />
+      <CoachCompetitions data={data} />
     </CoachShell>
   );
 }

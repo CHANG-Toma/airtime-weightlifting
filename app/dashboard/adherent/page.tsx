@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import { AdherentDashboard } from "@/components/dashboard/AdherentDashboard";
-import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { AdherentShell } from "@/components/dashboard/AdherentShell";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { getSession } from "@/lib/auth/session";
 import { getAdherentDashboard } from "@/lib/data/dashboard";
@@ -22,13 +22,9 @@ export default async function AdherentDashboardPage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <DashboardShell
-        title={dashboardCopy.adherentTitle}
-        userName={session.name}
-        roleLabel="Adhérent"
-      >
+      <AdherentShell userName={session.name}>
         <AdherentDashboard data={data} />
-      </DashboardShell>
+      </AdherentShell>
     </main>
   );
 }

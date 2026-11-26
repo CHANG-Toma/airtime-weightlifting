@@ -40,25 +40,109 @@ function totalFromRecords(records: { exercise: Exercise; weightKg: number }[]) {
 }
 
 export async function getAdherentDashboard(userId: string) {
-  const [user, records, sessions] = await Promise.all([
+  const since = new Date();
+  since.setMonth(since.getMonth() - 12);
+  const weekStart = startOfWeek();
+  const since30 = new Date();
+  since30.setDate(since30.getDate() - 30);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const [
+    user,
+    allRecords,
+    sessions,
+    progress,
+    sessionsThisWeek,
+    sessionsLast30Days,
+    nextEntry,
+  ] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
       include: { profile: true },
     }),
     prisma.personalRecord.findMany({
       where: { userId },
-      orderBy: { achievedAt: "desc" },
-      take: 6,
+      orderBy: { weightKg: "desc" },
     }),
     prisma.trainingSession.findMany({
       where: { userId },
       include: { sets: true },
       orderBy: { date: "desc" },
-      take: 5,
+      take: 6,
+    }),
+    prisma.personalRecord.findMany({
+      where: { userId, achievedAt: { gte: since } },
+      orderBy: { achievedAt: "asc" },
+      take: 40,
+    }),
+    prisma.trainingSession.count({
+      where: { userId, date: { gte: weekStart } },
+    }),
+    prisma.trainingSession.count({
+      where: { userId, date: { gte: since30 } },
+    }),
+    prisma.competitionEntry.findFirst({
+      where: {
+        userId,
+        competition: { date: { gte: today } },
+      },
+      include: { competition: true },
+      orderBy: { competition: { date: "asc" } },
     }),
   ]);
 
-  return { user, records, sessions };
+  const { analyzeCompetence } = await import("@/lib/analysis/competence");
+  const competence = analyzeCompetence({
+    records: allRecords,
+    sessionsLast30Days,
+  });
+
+  const focus = competence.insights.find((i) => i.kind === "focus") ?? null;
+  const strength =
+    competence.insights.find((i) => i.kind === "strength") ?? null;
+
+  const records = (
+    [
+      Exercise.SNATCH,
+      Exercise.CLEAN_AND_JERK,
+      Exercise.FRONT_SQUAT,
+      Exercise.BACK_SQUAT,
+    ] as const
+  )
+    .map((exercise) => {
+      const best = allRecords.find((r) => r.exercise === exercise);
+      return best
+        ? {
+            id: best.id,
+            exercise,
+            weightKg: best.weightKg,
+            achievedAt: best.achievedAt,
+            source: best.source,
+          }
+        : null;
+    })
+    .filter((r): r is NonNullable<typeof r> => r != null);
+
+  return {
+    user,
+    records,
+    sessions,
+    progress,
+    lifts: competence.lifts,
+    focus,
+    strength,
+    sessionsThisWeek,
+    nextCompetition: nextEntry
+      ? {
+          name: nextEntry.competition.name,
+          date: nextEntry.competition.date,
+          location: nextEntry.competition.location,
+          declaredTotal: nextEntry.declaredTotal,
+          category: nextEntry.category,
+        }
+      : null,
+  };
 }
 
 async function loadAthletesWithRecords() {
@@ -143,6 +227,32 @@ export async function getCoachOverview() {
     };
   });
 
+  const priorities = [
+    ...healthAlerts.map((athlete) => ({
+      id: `health-${athlete.id}`,
+      athleteId: athlete.id,
+      name: athlete.name,
+      kind: "health" as const,
+      expiresAt: athlete.profile?.healthAttestationExpiresAt ?? null,
+    })),
+    ...membershipAlerts.map((athlete) => ({
+      id: `membership-${athlete.id}`,
+      athleteId: athlete.id,
+      name: athlete.name,
+      kind: "membership" as const,
+      expiresAt: athlete.profile?.membershipExpiresAt ?? null,
+    })),
+  ]
+    .sort((a, b) => {
+      const aTime = a.expiresAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const bTime = b.expiresAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return aTime - bTime;
+    })
+    .slice(0, 6);
+
+  const absentThisWeek = group.filter((athlete) => !athlete.activeThisWeek);
+  const presentThisWeek = group.filter((athlete) => athlete.activeThisWeek);
+
   return {
     kpis: {
       athleteCount: athletes.length,
@@ -150,10 +260,16 @@ export async function getCoachOverview() {
       sessionTargetPct: 80,
       healthAlertCount: healthAlerts.length,
       membershipAlertCount: membershipAlerts.length,
+      urgentCount: healthAlerts.length + membershipAlerts.length,
       upcomingCompetitionCount: competitions.length,
       asOf: today,
     },
     group,
+    priorities,
+    presence: {
+      present: presentThisWeek,
+      absent: absentThisWeek,
+    },
     healthAlerts: healthAlerts.map((athlete) => ({
       id: athlete.id,
       name: athlete.name,
@@ -167,6 +283,7 @@ export async function getCoachOverview() {
     })),
     recentSessions,
     competitions,
+    nextCompetition: competitions[0] ?? null,
   };
 }
 
@@ -248,7 +365,38 @@ export async function getCoachCompetitions() {
     orderBy: { date: "asc" },
   });
 
-  return competitions;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const upcoming = competitions
+    .filter((competition) => competition.date >= today)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+  const past = competitions
+    .filter((competition) => competition.date < today)
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
+
+  const athletes = await prisma.user.findMany({
+    where: { role: Role.ADHERENT },
+    include: { profile: true },
+    orderBy: { name: "asc" },
+  });
+
+  return {
+    upcoming,
+    past,
+    athletes: athletes.map((athlete) => ({
+      id: athlete.id,
+      name: athlete.name,
+      weightCategory: athlete.profile?.weightCategory ?? null,
+    })),
+    counts: {
+      upcoming: upcoming.length,
+      past: past.length,
+      entriesUpcoming: upcoming.reduce((sum, c) => sum + c.entries.length, 0),
+      entriesPast: past.reduce((sum, c) => sum + c.entries.length, 0),
+    },
+  };
 }
 
 /** @deprecated Prefer getCoachOverview for the coach home. */

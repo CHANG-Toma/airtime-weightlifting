@@ -401,6 +401,22 @@ async function main() {
     },
   });
 
+  const idf = await prisma.competition.create({
+    data: {
+      name: "Critérium Île-de-France",
+      date: daysAgo(45),
+      location: "Saint-Denis",
+    },
+  });
+
+  const interclubs = await prisma.competition.create({
+    data: {
+      name: "Interclubs AirTime",
+      date: daysAgo(90),
+      location: "Bois-d'Arcy",
+    },
+  });
+
   await prisma.competitionEntry.createMany({
     data: [
       {
@@ -452,6 +468,62 @@ async function main() {
         declaredTotal: 165,
         status: EntryStatus.DRAFT,
       },
+      {
+        competitionId: idf.id,
+        userId: byEmail["adherent@airtime.local"].id,
+        category: "59kg",
+        declaredTotal: 135,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: idf.id,
+        userId: byEmail["camille@airtime.local"].id,
+        category: "64kg",
+        declaredTotal: 148,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: idf.id,
+        userId: byEmail["julien@airtime.local"].id,
+        category: "73kg",
+        declaredTotal: 182,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: idf.id,
+        userId: byEmail["thomas@airtime.local"].id,
+        category: "96kg",
+        declaredTotal: 255,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: interclubs.id,
+        userId: byEmail["noah@airtime.local"].id,
+        category: "81kg",
+        declaredTotal: 210,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: interclubs.id,
+        userId: byEmail["maxime@airtime.local"].id,
+        category: "73kg",
+        declaredTotal: 198,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: interclubs.id,
+        userId: byEmail["emma@airtime.local"].id,
+        category: "71kg",
+        declaredTotal: 158,
+        status: EntryStatus.COMPLETED,
+      },
+      {
+        competitionId: interclubs.id,
+        userId: byEmail["hugo@airtime.local"].id,
+        category: "89kg",
+        declaredTotal: 238,
+        status: EntryStatus.COMPLETED,
+      },
     ],
   });
 
@@ -460,7 +532,7 @@ async function main() {
     coach: { email: coach.email, role: coach.role },
     president: { email: president.email, role: president.role },
     athletes: createdAthletes.length,
-    competitions: 2,
+    competitions: 4,
   });
 }
 
