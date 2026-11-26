@@ -16,7 +16,9 @@ export const metadata = {
 export default async function AdherentDashboardPage() {
   const session = await getSession();
   if (!session) redirect("/mon-espace");
-  if (session.role !== Role.ADHERENT) redirect("/dashboard/coach");
+  if (session.role !== Role.ADHERENT && session.role !== Role.BOX) {
+    redirect("/dashboard/coach");
+  }
 
   const data = await getAdherentDashboard(session.id);
 

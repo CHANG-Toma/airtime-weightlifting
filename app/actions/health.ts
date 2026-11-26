@@ -29,6 +29,8 @@ export async function updateAthleteHealth(
     return { ok: false, message: "Dates invalides." };
   }
 
+  const membershipPaid = formData.get("membershipPaid") === "on";
+
   await prisma.athleteProfile.upsert({
     where: { userId: input.userId },
     create: {
@@ -36,11 +38,13 @@ export async function updateAthleteHealth(
       healthAttestationType: input.healthAttestationType,
       healthAttestationExpiresAt: input.healthAttestationExpiresAt,
       membershipExpiresAt: input.membershipExpiresAt,
+      membershipPaid,
     },
     update: {
       healthAttestationType: input.healthAttestationType,
       healthAttestationExpiresAt: input.healthAttestationExpiresAt,
       membershipExpiresAt: input.membershipExpiresAt,
+      membershipPaid,
     },
   });
 

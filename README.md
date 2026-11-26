@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AirTime Weightlifting
 
-## Getting Started
+Plateforme web (PFE) pour le club d’haltérophilie **AirTime Weightlifting** (FFHM), liée à la box CrossFit [AirTime Training](https://www.airtime-training.fr/) à Bois-d’Arcy.
 
-First, run the development server:
+Alignée sur le rapport PFE (`Rapport-pfe-CHANG Toma.docx.pdf`, V1 · 2026-11-26) : US-01 à US-10, KPI SMART, RGPD.
+
+## Stack
+
+- Next.js (App Router) + React + TypeScript + Tailwind CSS 4
+- Prisma + PostgreSQL
+- Auth démo par cookies (en attendant Peppy)
+
+## Démarrage
 
 ```bash
+cp .env.example .env   # si besoin
+docker compose up -d   # Postgres local
+npm install
+npx prisma migrate dev
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ouvre [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Comptes démo (`/mon-espace`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Rôle | Email |
+|------|--------|
+| Adhérent | `adherent@airtime.local` |
+| Coach | `coach@airtime.local` |
+| Membre box | `box@airtime.local` |
 
-## Learn More
+## Couverture backlog (MoSCoW)
 
-To learn more about Next.js, take a look at the following resources:
+| US | Contenu | Où |
+|----|---------|-----|
+| US-01 (M) | Fiches adhérents (licence, mineur) | Coach → Adhérents |
+| US-02 (M) | Saisie séance mobile | Mon suivi |
+| US-03 (M) | Records + courbe 12 mois | Mon suivi |
+| US-04 (M) | Tableau groupe | Coach → Groupe |
+| US-05 (M) | Cotisations / santé (alerte 30 j) | Coach → Santé |
+| US-06 (M) | Compètes + engagement + J-7 | Coach → Compétitions |
+| US-07 (S) | Résultats 3+3 essais | Compétitions (historique) |
+| US-08 (S) | Import publics pseudonymisés | Coach → Import FFHM |
+| US-09 (S) | Créneaux + réservation box | Coach → Box / login box |
+| US-10 (S) | Charges en % du PR | Fiche stats athlète |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## KPI SMART (§1.9)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- ≥ 80 % des haltéros avec ≥ 1 séance / semaine (cible 2027-04-30)
+- ≥ 10 tests d’entrée box réussis (cible 2027-05-31)
+- Erreur moyenne prédiction total ≤ 5 % (prototype heuristique pour l’instant)
 
-## Deploy on Vercel
+Affichés sur l’accueil coach.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run db:studio
+```

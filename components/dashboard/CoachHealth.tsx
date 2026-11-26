@@ -34,6 +34,7 @@ export function CoachHealth({ rows }: { rows: Data }) {
               healthAttestationType={row.healthAttestationType}
               healthExpiresAt={row.healthExpiresAt}
               membershipExpiresAt={row.membershipExpiresAt}
+              membershipPaid={row.membershipPaid}
             />
           </li>
         ))}

@@ -38,7 +38,7 @@ export function CompetitionRegisterForm({
   return (
     <form
       action={action}
-      className="border-t border-border bg-background px-4 py-4 sm:px-5"
+      className="bg-background px-4 py-4 sm:px-5"
     >
       <input type="hidden" name="competitionId" value={competitionId} />
       <p className="text-xs font-medium uppercase tracking-wide text-muted">

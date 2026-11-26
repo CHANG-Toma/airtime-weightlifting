@@ -8,9 +8,10 @@ import { prisma } from "@/lib/db";
 const DEMO_EMAILS = {
   adherent: "adherent@airtime.local",
   coach: "coach@airtime.local",
+  box: "box@airtime.local",
 } as const;
 
-export async function loginAsDemo(kind: "adherent" | "coach") {
+export async function loginAsDemo(kind: "adherent" | "coach" | "box") {
   const email = DEMO_EMAILS[kind];
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
@@ -19,7 +20,7 @@ export async function loginAsDemo(kind: "adherent" | "coach") {
 
   await setDemoSession(user.id, user.role);
 
-  if (user.role === Role.ADHERENT) {
+  if (user.role === Role.ADHERENT || user.role === Role.BOX) {
     redirect("/dashboard/adherent");
   }
   redirect("/dashboard/coach");

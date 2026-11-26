@@ -24,6 +24,34 @@ async function requireStaff() {
   }
 }
 
+export async function importNearbyCompetition(formData: FormData) {
+  await requireStaff();
+
+  const name = String(formData.get("name") ?? "").trim();
+  const dateRaw = String(formData.get("date") ?? "");
+  const location = String(formData.get("location") ?? "").trim() || null;
+  const date = new Date(dateRaw);
+  if (!name || Number.isNaN(date.getTime())) return;
+
+  const existing = await prisma.competition.findFirst({
+    where: { name, date },
+  });
+  if (existing) {
+    revalidatePath("/dashboard/coach/competitions");
+    return;
+  }
+
+  const entryDeadline = new Date(date);
+  entryDeadline.setDate(entryDeadline.getDate() - 7);
+
+  await prisma.competition.create({
+    data: { name, date, location, entryDeadline },
+  });
+
+  revalidatePath("/dashboard/coach/competitions");
+  revalidatePath("/dashboard/coach");
+}
+
 export async function createCompetition(
   _prev: CompetitionActionState | null,
   formData: FormData,
@@ -37,11 +65,22 @@ export async function createCompetition(
     return { ok: false, message: "Nom et date obligatoires." };
   }
 
+  const deadlineRaw = formData.get("entryDeadline");
+  let entryDeadline: Date | null = null;
+  if (deadlineRaw != null && String(deadlineRaw).trim() !== "") {
+    const parsed = new Date(String(deadlineRaw));
+    if (!Number.isNaN(parsed.getTime())) entryDeadline = parsed;
+  } else {
+    entryDeadline = new Date(input.date);
+    entryDeadline.setDate(entryDeadline.getDate() - 7);
+  }
+
   await prisma.competition.create({
     data: {
       name: input.name,
       date: input.date,
       location: input.location,
+      entryDeadline,
     },
   });
 

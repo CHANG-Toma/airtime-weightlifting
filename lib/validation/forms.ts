@@ -161,7 +161,72 @@ export function parseCompetitionEntryForm(formData: FormData) {
   });
 }
 
+const optionalBarKg = z
+  .number()
+  .positive()
+  .max(400)
+  .nullable();
+
+export const announcedBarsSchema = z.object({
+  entryId: z.string().min(1),
+  snatch1: optionalBarKg,
+  snatch2: optionalBarKg,
+  snatch3: optionalBarKg,
+  cleanJerk1: optionalBarKg,
+  cleanJerk2: optionalBarKg,
+  cleanJerk3: optionalBarKg,
+});
+
+export function parseAnnouncedBarsForm(formData: FormData) {
+  return announcedBarsSchema.parse({
+    entryId: String(formData.get("entryId") ?? ""),
+    snatch1: optionalFloat(formData.get("snatch1")),
+    snatch2: optionalFloat(formData.get("snatch2")),
+    snatch3: optionalFloat(formData.get("snatch3")),
+    cleanJerk1: optionalFloat(formData.get("cleanJerk1")),
+    cleanJerk2: optionalFloat(formData.get("cleanJerk2")),
+    cleanJerk3: optionalFloat(formData.get("cleanJerk3")),
+  });
+}
+
 export function toDateInputValue(date: Date | null | undefined) {
   if (!date) return "";
   return date.toISOString().slice(0, 10);
+}
+
+export const trainingSlotSchema = z.object({
+  title: z.string().trim().min(2).max(80),
+  notes: z.string().trim().max(280).nullable(),
+  startsAt: z.date(),
+  endsAt: z.date(),
+  capacity: z.number().int().min(1).max(40),
+  coachName: z.string().trim().min(2).max(80),
+  openToBox: z.boolean(),
+});
+
+function requiredDateTime(dateValue: FormDataEntryValue | null, timeValue: FormDataEntryValue | null) {
+  const datePart = String(dateValue ?? "").trim();
+  const timePart = String(timeValue ?? "").trim() || "18:00";
+  if (!datePart) throw new Error("DATE_INVALID");
+  const parsed = new Date(`${datePart}T${timePart}`);
+  if (Number.isNaN(parsed.getTime())) throw new Error("DATE_INVALID");
+  return parsed;
+}
+
+export function parseTrainingSlotForm(formData: FormData) {
+  const startsAt = requiredDateTime(formData.get("date"), formData.get("startTime"));
+  let endsAt = requiredDateTime(formData.get("date"), formData.get("endTime"));
+  if (endsAt <= startsAt) {
+    endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
+  }
+  const capacityRaw = Number(formData.get("capacity") ?? 8);
+  return trainingSlotSchema.parse({
+    title: String(formData.get("title") ?? "").trim() || "Séance haltéro",
+    notes: String(formData.get("notes") ?? "").trim() || null,
+    startsAt,
+    endsAt,
+    capacity: Number.isFinite(capacityRaw) ? capacityRaw : 8,
+    coachName: String(formData.get("coachName") ?? "").trim(),
+    openToBox: formData.get("openToBox") === "on",
+  });
 }

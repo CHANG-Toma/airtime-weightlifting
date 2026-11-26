@@ -1,108 +1,108 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { formatDate, formatKg } from "@/components/dashboard/format";
-import { secondaryClass } from "@/components/dashboard/forms";
+import { formatKg } from "@/components/dashboard/format";
 import type { getCoachAthletes } from "@/lib/data/dashboard";
 
 type Data = Awaited<ReturnType<typeof getCoachAthletes>>;
 
 export function CoachAthletes({ athletes }: { athletes: Data }) {
+  const [query, setQuery] = useState("");
+  const copy = dashboardCopy.athletes;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return athletes;
+    return athletes.filter((athlete) => {
+      const haystack = [
+        athlete.name,
+        athlete.email,
+        athlete.weightCategory,
+        athlete.ffhmLicence,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [athletes, query]);
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Link
-          href="/dashboard/coach/adherents/nouveau"
-          className={`${secondaryClass} border-navy bg-navy text-white hover:bg-navy-soft hover:text-white`}
-        >
-          {dashboardCopy.athleteForm.newAthlete}
-        </Link>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <label className="block">
+            <span className="sr-only">{copy.search}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={copy.searchPlaceholder}
+              autoComplete="off"
+              className="h-12 w-full rounded-2xl border border-border bg-surface px-4 pr-24 text-base text-ink placeholder:text-muted focus:border-navy focus:outline-none"
+            />
+          </label>
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="absolute right-2 top-1/2 inline-flex h-9 -translate-y-1/2 cursor-pointer items-center rounded-xl px-3 text-sm text-muted hover:text-navy"
+            >
+              {copy.clearSearch}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted">{copy.results(filtered.length)}</p>
+          <Link
+            href="/dashboard/coach/adherents/nouveau"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white transition-colors hover:bg-navy-soft"
+          >
+            {dashboardCopy.athleteForm.newAthlete}
+          </Link>
+        </div>
       </div>
 
-      {athletes.length === 0 ? (
-        <p className="text-sm text-muted">{dashboardCopy.noAthletes}</p>
+      {filtered.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted">
+          {athletes.length === 0 ? dashboardCopy.noAthletes : copy.noResults}
+        </p>
       ) : (
-        <ul className="divide-y divide-border border border-border bg-surface">
-          {athletes.map((athlete) => (
-            <li key={athlete.id} className="p-4 sm:px-5">
-              <div className="flex items-start justify-between gap-3">
+        <ul className="flex flex-col gap-2">
+          {filtered.map((athlete) => (
+            <li key={athlete.id}>
+              <Link
+                href={`/dashboard/coach/adherents/${athlete.id}`}
+                className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-left transition-colors hover:border-navy hover:bg-navy/5 active:bg-navy/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+              >
                 <div className="min-w-0">
-                  <h2 className="truncate font-display text-base uppercase tracking-tight text-ink">
+                  <p className="truncate text-base font-medium text-ink group-hover:text-navy">
                     {athlete.name}
-                  </h2>
-                  <p className="mt-0.5 truncate text-xs text-muted">
-                    {athlete.weightCategory ?? "-"}
-                    {athlete.age != null
-                      ? ` / ${athlete.age} ${dashboardCopy.athletes.age}`
-                      : ""}
-                    {athlete.ffhmLicence ? ` / ${athlete.ffhmLicence}` : ""}
+                  </p>
+                  <p className="mt-0.5 truncate text-sm text-muted">
+                    {athlete.weightCategory ?? "—"}
+                    {athlete.ffhmLicence ? ` · ${athlete.ffhmLicence}` : ""}
+                    {athlete.age != null ? ` · ${athlete.age} ans` : ""}
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  <p className="font-display text-lg text-ink">
-                    {formatKg(athlete.total)}
-                  </p>
-                  <div className="flex gap-2">
-                    <Link
-                      href={`/dashboard/coach/adherents/${athlete.id}`}
-                      className="inline-flex h-9 items-center border border-border px-3 text-xs font-medium text-ink transition-colors hover:border-navy hover:text-navy"
-                    >
-                      {dashboardCopy.athletes.viewStats}
-                    </Link>
-                    <Link
-                      href={`/dashboard/coach/adherents/${athlete.id}/edit`}
-                      className="inline-flex h-9 items-center border border-border px-3 text-xs font-medium text-ink transition-colors hover:border-navy hover:text-navy"
-                    >
-                      {dashboardCopy.athletes.edit}
-                    </Link>
+                <div className="flex shrink-0 items-center gap-3">
+                  <div className="text-right">
+                    <p className="text-xs text-muted">{copy.totalLabel}</p>
+                    <p className="font-display text-xl text-ink">
+                      {formatKg(athlete.total)}
+                    </p>
                   </div>
+                  <span
+                    aria-hidden
+                    className="text-lg text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-navy"
+                  >
+                    ›
+                  </span>
                 </div>
-              </div>
-
-              <dl className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                <div>
-                  <dt className="text-[0.7rem] uppercase tracking-wide text-muted">
-                    {dashboardCopy.overview.tableBodyWeight}
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-ink">
-                    {formatKg(athlete.bodyWeightKg)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[0.7rem] uppercase tracking-wide text-muted">
-                    {dashboardCopy.overview.tableSnatch}
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-ink">
-                    {formatKg(athlete.snatch)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[0.7rem] uppercase tracking-wide text-muted">
-                    {dashboardCopy.overview.tableCleanJerk}
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-ink">
-                    {formatKg(athlete.cleanAndJerk)}
-                  </dd>
-                </div>
-                <div className="col-span-3 sm:col-span-2">
-                  <dt className="text-[0.7rem] uppercase tracking-wide text-muted">
-                    {dashboardCopy.athletes.guardian}
-                  </dt>
-                  <dd className="mt-0.5 truncate text-sm text-ink">
-                    {athlete.guardianContact ??
-                      dashboardCopy.athletes.noGuardian}
-                  </dd>
-                </div>
-                <div className="col-span-3 sm:col-span-1">
-                  <dt className="text-[0.7rem] uppercase tracking-wide text-muted">
-                    {dashboardCopy.athletes.lastSession}
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-ink">
-                    {athlete.lastSessionAt
-                      ? formatDate(athlete.lastSessionAt)
-                      : dashboardCopy.athletes.none}
-                  </dd>
-                </div>
-              </dl>
+              </Link>
             </li>
           ))}
         </ul>

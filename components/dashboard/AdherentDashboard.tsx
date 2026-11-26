@@ -1,4 +1,5 @@
 import { SessionLogForm } from "@/components/dashboard/SessionLogForm";
+import { BoxSlotsPanel } from "@/components/dashboard/BoxSlotsPanel";
 import { RecordProgress } from "@/components/dashboard/RecordProgress";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatDate, formatKg } from "@/components/dashboard/format";
@@ -45,6 +46,8 @@ export function AdherentDashboard({ data }: { data: Data }) {
     strength,
     sessionsThisWeek,
     nextCompetition,
+    isBox,
+    openSlots,
   } = data;
   const profile = user.profile;
   const firstName = user.name.split(" ")[0] ?? user.name;
@@ -94,6 +97,40 @@ export function AdherentDashboard({ data }: { data: Data }) {
           value={formatKg(lifts.backSquat)}
         />
       </ul>
+
+      <section className="rounded-2xl border border-navy/20 bg-navy/5 px-4 py-4">
+        <BoxSlotsPanel
+          slots={openSlots}
+          title={
+            isBox
+              ? dashboardCopy.box.title
+              : dashboardCopy.adherent.trainingTitle
+          }
+          support={
+            isBox ? dashboardCopy.box.support : dashboardCopy.training.support
+          }
+        />
+      </section>
+
+      {data.prediction.estimateKg != null ? (
+        <section className="rounded-2xl border border-navy/25 bg-navy/5 px-4 py-4">
+          <p className="font-display text-xs uppercase tracking-[0.12em] text-navy">
+            {dashboardCopy.adherent.estimateTitle}
+          </p>
+          <p className="mt-2 font-display text-3xl text-ink">
+            {data.prediction.estimateKg}
+            <span className="ml-1 text-base text-muted">
+              {dashboardCopy.adherent.kg}
+            </span>
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {data.prediction.method}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {dashboardCopy.adherent.estimateHint}
+          </p>
+        </section>
+      ) : null}
 
       {(focus || strength) && (
         <section className="grid gap-2 sm:grid-cols-2">

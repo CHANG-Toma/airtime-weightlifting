@@ -25,8 +25,14 @@ function formatRatio(value: number | null) {
 }
 
 export function CoachAthleteStats({ data }: { data: Data }) {
-  const { athlete, competence, sessions, competitions, sessionsLast30Days } =
-    data;
+  const {
+    athlete,
+    competence,
+    loadSuggestions,
+    sessions,
+    competitions,
+    sessionsLast30Days,
+  } = data;
 
   return (
     <div className="flex flex-col gap-8">
@@ -172,6 +178,41 @@ export function CoachAthleteStats({ data }: { data: Data }) {
           </span>
         </div>
         <p className="mt-2 text-sm text-muted">{competence.aiReady.message}</p>
+        <p className="mt-1 text-xs text-muted">
+          {dashboardCopy.athleteStats.aiHint}
+        </p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ["snatch", dashboardCopy.overview.tableSnatch],
+              ["cleanAndJerk", dashboardCopy.overview.tableCleanJerk],
+              ["frontSquat", "Squat av."],
+              ["backSquat", "Squat ar."],
+            ] as const
+          ).map(([key, label]) => {
+            const loads = loadSuggestions[key];
+            if (loads.length === 0) return null;
+            return (
+              <li key={key} className="border border-border/80 bg-surface px-3 py-3">
+                <p className="text-xs text-muted">{label}</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {loads.map((load) => (
+                    <li
+                      key={load.pct}
+                      className="border border-border px-2 py-1 text-sm text-ink"
+                    >
+                      <span className="text-xs text-muted">
+                        {load.pct}
+                        {dashboardCopy.athleteStats.loadPct}
+                      </span>{" "}
+                      {formatKg(load.weightKg)}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <div className="grid gap-8 lg:grid-cols-2">
@@ -272,7 +313,7 @@ export function CoachAthleteStats({ data }: { data: Data }) {
                     </p>
                   </div>
                   <p className="shrink-0 font-display text-sm text-ink">
-                    {formatKg(entry.declaredTotal)}
+                    {formatKg(entry.resultTotal ?? entry.declaredTotal)}
                   </p>
                 </li>
               ))}

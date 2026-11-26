@@ -37,6 +37,18 @@ export function DemoLoginButtons() {
           {espaceCopy.demoCoachHint}
         </span>
       </button>
+
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => startTransition(() => loginAsDemo("box"))}
+        className="inline-flex h-12 w-full flex-col items-center justify-center border border-border bg-transparent px-5 font-display text-xs uppercase tracking-[0.14em] text-ink transition-colors hover:border-navy hover:text-navy disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+      >
+        <span>{espaceCopy.demoBox}</span>
+        <span className="mt-0.5 font-sans text-[0.7rem] normal-case tracking-normal text-muted">
+          {espaceCopy.demoBoxHint}
+        </span>
+      </button>
     </div>
   );
 }

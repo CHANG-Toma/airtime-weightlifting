@@ -19,6 +19,7 @@ type Props = {
   healthAttestationType: string | null;
   healthExpiresAt: Date | null;
   membershipExpiresAt: Date | null;
+  membershipPaid?: boolean;
 };
 
 const initialState: HealthActionState = { ok: false, message: "" };
@@ -29,6 +30,7 @@ export function HealthEditForm({
   healthAttestationType,
   healthExpiresAt,
   membershipExpiresAt,
+  membershipPaid = false,
 }: Props) {
   const [state, action, pending] = useActionState(
     updateAthleteHealth,
@@ -73,6 +75,15 @@ export function HealthEditForm({
               defaultValue={toDateInputValue(membershipExpiresAt)}
               className={fieldClass}
             />
+          </label>
+          <label className="flex min-h-11 items-center gap-2 sm:col-span-3">
+            <input
+              type="checkbox"
+              name="membershipPaid"
+              defaultChecked={membershipPaid}
+              className="h-4 w-4"
+            />
+            <span className="text-sm text-ink">Cotisation payée</span>
           </label>
         </div>
         {state.message ? (

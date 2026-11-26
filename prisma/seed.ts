@@ -4,6 +4,7 @@ import {
   Exercise,
   RecordSource,
   EntryStatus,
+  EntryTestStatus,
 } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -308,6 +309,11 @@ const athletes: AthleteSeed[] = [
 ];
 
 async function main() {
+  await prisma.reservation.deleteMany();
+  await prisma.trainingSlot.deleteMany();
+  await prisma.entryTest.deleteMany();
+  await prisma.publicResult.deleteMany();
+  await prisma.bodyWeightLog.deleteMany();
   await prisma.sessionSet.deleteMany();
   await prisma.trainingSession.deleteMany();
   await prisma.personalRecord.deleteMany();
@@ -351,6 +357,7 @@ async function main() {
             healthAttestationType: athlete.healthAttestationType,
             healthAttestationExpiresAt: daysFromNow(athlete.healthInDays),
             membershipExpiresAt: daysFromNow(athlete.membershipInDays),
+            membershipPaid: athlete.membershipInDays > 60,
             bodyWeightKg: athlete.bodyWeightKg,
           },
         },
@@ -385,11 +392,125 @@ async function main() {
     createdAthletes.map((user) => [user.email, user]),
   );
 
+  const boxMember = await prisma.user.create({
+    data: {
+      email: "box@airtime.local",
+      name: "Alex Box",
+      role: Role.BOX,
+      peppyMemberId: "peppy-demo-box",
+      profile: {
+        create: {
+          birthDate: new Date("1996-05-12"),
+          bodyWeightKg: 76,
+        },
+      },
+    },
+  });
+
+  await prisma.entryTest.create({
+    data: {
+      userId: boxMember.id,
+      status: EntryTestStatus.INTERESTED,
+      notes: "Intéressé après WOD olympique",
+    },
+  });
+
+  function slotRange(days: number, hour: number, durationHours = 1.5) {
+    const startsAt = days >= 0 ? daysFromNow(days) : daysAgo(Math.abs(days));
+    startsAt.setHours(hour, 0, 0, 0);
+    const endsAt = new Date(startsAt.getTime() + durationHours * 60 * 60 * 1000);
+    return { startsAt, endsAt };
+  }
+
+  const clubUpcoming = await prisma.trainingSlot.create({
+    data: {
+      title: "Technique arraché",
+      notes: "Travail des positions + pulls",
+      ...slotRange(1, 19),
+      capacity: 10,
+      coachName: "Olwen Coach",
+      openToBox: false,
+    },
+  });
+
+  const clubOpen = await prisma.trainingSlot.create({
+    data: {
+      title: "Séance club + box",
+      notes: "Ouverte aux membres box intéressés",
+      ...slotRange(3, 18),
+      capacity: 12,
+      coachName: "Olwen Coach",
+      openToBox: true,
+    },
+  });
+
+  await prisma.trainingSlot.create({
+    data: {
+      title: "Force squats",
+      ...slotRange(-4, 19),
+      capacity: 10,
+      coachName: "Olwen Coach",
+      openToBox: false,
+    },
+  });
+
+  await prisma.reservation.createMany({
+    data: [
+      { slotId: clubUpcoming.id, userId: byEmail["adherent@airtime.local"].id },
+      { slotId: clubUpcoming.id, userId: byEmail["camille@airtime.local"].id },
+      { slotId: clubOpen.id, userId: boxMember.id },
+      { slotId: clubOpen.id, userId: byEmail["julien@airtime.local"].id },
+    ],
+  });
+
+  await prisma.publicResult.createMany({
+    data: [
+      {
+        externalKey: "ffhm-demo-1",
+        federation: "FFHM",
+        meetName: "Open national démo",
+        meetDate: daysAgo(20),
+        athleteAlias: "athlète-a7f3",
+        sex: "F",
+        weightClass: "59",
+        snatchKg: 70,
+        cleanJerkKg: 88,
+        totalKg: 158,
+        clubMatchedId: byEmail["adherent@airtime.local"].id,
+      },
+      {
+        externalKey: "ffhm-demo-2",
+        federation: "FFHM",
+        meetName: "Open national démo",
+        meetDate: daysAgo(20),
+        athleteAlias: "athlète-b2c1",
+        sex: "M",
+        weightClass: "81",
+        snatchKg: 115,
+        cleanJerkKg: 140,
+        totalKg: 255,
+      },
+      {
+        externalKey: "iwrf-demo-1",
+        federation: "IWF",
+        meetName: "International sample",
+        meetDate: daysAgo(40),
+        athleteAlias: "athlète-c9e0",
+        sex: "M",
+        weightClass: "73",
+        snatchKg: 130,
+        cleanJerkKg: 160,
+        totalKg: 290,
+      },
+    ],
+  });
+
   const yvelines = await prisma.competition.create({
     data: {
       name: "Championnat des Yvelines",
       date: daysFromNow(18),
       location: "Versailles",
+      entryDeadline: daysFromNow(11),
     },
   });
 
@@ -398,6 +519,7 @@ async function main() {
       name: "Open AirTime décembre",
       date: daysFromNow(10),
       location: "Bois-d'Arcy",
+      entryDeadline: daysFromNow(3),
     },
   });
 
@@ -406,6 +528,7 @@ async function main() {
       name: "Critérium Île-de-France",
       date: daysAgo(45),
       location: "Saint-Denis",
+      entryDeadline: daysAgo(52),
     },
   });
 
@@ -414,6 +537,7 @@ async function main() {
       name: "Interclubs AirTime",
       date: daysAgo(90),
       location: "Bois-d'Arcy",
+      entryDeadline: daysAgo(97),
     },
   });
 
@@ -474,6 +598,20 @@ async function main() {
         category: "59kg",
         declaredTotal: 135,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 62,
+        snatch2: 65,
+        snatch3: 67,
+        cleanJerk1: 78,
+        cleanJerk2: 82,
+        cleanJerk3: 84,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 151,
       },
       {
         competitionId: idf.id,
@@ -481,6 +619,20 @@ async function main() {
         category: "64kg",
         declaredTotal: 148,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 68,
+        snatch2: 71,
+        snatch3: 73,
+        cleanJerk1: 85,
+        cleanJerk2: 88,
+        cleanJerk3: 90,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 163,
       },
       {
         competitionId: idf.id,
@@ -488,6 +640,20 @@ async function main() {
         category: "73kg",
         declaredTotal: 182,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 85,
+        snatch2: 88,
+        snatch3: 90,
+        cleanJerk1: 105,
+        cleanJerk2: 108,
+        cleanJerk3: 110,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 200,
       },
       {
         competitionId: idf.id,
@@ -495,6 +661,20 @@ async function main() {
         category: "96kg",
         declaredTotal: 255,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 115,
+        snatch2: 120,
+        snatch3: 122,
+        cleanJerk1: 145,
+        cleanJerk2: 150,
+        cleanJerk3: 152,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 274,
       },
       {
         competitionId: interclubs.id,
@@ -502,6 +682,20 @@ async function main() {
         category: "81kg",
         declaredTotal: 210,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 95,
+        snatch2: 98,
+        snatch3: 100,
+        cleanJerk1: 120,
+        cleanJerk2: 124,
+        cleanJerk3: 126,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 226,
       },
       {
         competitionId: interclubs.id,
@@ -509,6 +703,20 @@ async function main() {
         category: "73kg",
         declaredTotal: 198,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 90,
+        snatch2: 93,
+        snatch3: 95,
+        cleanJerk1: 112,
+        cleanJerk2: 115,
+        cleanJerk3: 118,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 213,
       },
       {
         competitionId: interclubs.id,
@@ -516,6 +724,20 @@ async function main() {
         category: "71kg",
         declaredTotal: 158,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 70,
+        snatch2: 72,
+        snatch3: 74,
+        cleanJerk1: 88,
+        cleanJerk2: 90,
+        cleanJerk3: 92,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 166,
       },
       {
         competitionId: interclubs.id,
@@ -523,16 +745,40 @@ async function main() {
         category: "89kg",
         declaredTotal: 238,
         status: EntryStatus.COMPLETED,
+        present: true,
+        snatch1: 105,
+        snatch2: 108,
+        snatch3: 110,
+        cleanJerk1: 130,
+        cleanJerk2: 134,
+        cleanJerk3: 136,
+        snatch1Ok: true,
+        snatch2Ok: true,
+        snatch3Ok: true,
+        cleanJerk1Ok: true,
+        cleanJerk2Ok: true,
+        cleanJerk3Ok: true,
+        resultTotal: 246,
       },
     ],
+  });
+
+  await prisma.bodyWeightLog.createMany({
+    data: createdAthletes.slice(0, 5).map((athlete, index) => ({
+      userId: athlete.id,
+      weightKg: athletes[index]?.bodyWeightKg ?? 70,
+      loggedAt: daysAgo(index + 1),
+    })),
   });
 
   console.log("Seed OK");
   console.log({
     coach: { email: coach.email, role: coach.role },
     president: { email: president.email, role: president.role },
+    box: { email: boxMember.email, role: boxMember.role },
     athletes: createdAthletes.length,
     competitions: 4,
+    publicResults: 3,
   });
 }
 

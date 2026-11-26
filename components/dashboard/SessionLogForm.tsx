@@ -113,16 +113,34 @@ export function SessionLogForm() {
           </label>
         </div>
 
-        <label className="block">
-          <span className="sr-only">{dashboardCopy.sessionForm.notes}</span>
-          <input
-            name="notes"
-            type="text"
-            maxLength={200}
-            placeholder={dashboardCopy.sessionForm.notesPlaceholder}
-            className={`${fieldClass} rounded-xl`}
-          />
-        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block">
+            <span className="text-sm text-muted">
+              {dashboardCopy.adherent.bodyWeight}
+            </span>
+            <input
+              name="bodyWeightKg"
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              min="20"
+              placeholder="58"
+              className={`${fieldClass} rounded-xl`}
+            />
+          </label>
+          <label className="block">
+            <span className="text-sm text-muted">
+              {dashboardCopy.sessionForm.notes}
+            </span>
+            <input
+              name="notes"
+              type="text"
+              maxLength={200}
+              placeholder={dashboardCopy.sessionForm.notesPlaceholder}
+              className={`${fieldClass} rounded-xl`}
+            />
+          </label>
+        </div>
 
         {state.message ? (
           <p

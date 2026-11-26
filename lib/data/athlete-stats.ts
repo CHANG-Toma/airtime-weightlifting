@@ -1,5 +1,6 @@
 import { Role } from "@prisma/client";
 import { analyzeCompetence } from "@/lib/analysis/competence";
+import { recommendLoads } from "@/lib/analysis/prediction";
 import { prisma } from "@/lib/db";
 
 export async function getAthleteStats(athleteId: string) {
@@ -59,6 +60,13 @@ export async function getAthleteStats(athleteId: string) {
     (entry) => entry.competition.date < today,
   );
 
+  const reservations = await prisma.reservation.findMany({
+    where: { userId: athleteId },
+    include: { slot: true },
+    orderBy: { slot: { startsAt: "desc" } },
+    take: 20,
+  });
+
   return {
     athlete: {
       id: athlete.id,
@@ -71,9 +79,23 @@ export async function getAthleteStats(athleteId: string) {
       guardianContact: athlete.profile?.guardianContact ?? null,
     },
     competence,
+    loadSuggestions: {
+      snatch: recommendLoads(competence.lifts.snatch),
+      cleanAndJerk: recommendLoads(competence.lifts.cleanAndJerk),
+      frontSquat: recommendLoads(competence.lifts.frontSquat),
+      backSquat: recommendLoads(competence.lifts.backSquat),
+    },
     records: athlete.personalRecords,
     sessions: athlete.trainingSessions,
     sessionsLast30Days,
+    reservations: reservations.map((reservation) => ({
+      id: reservation.id,
+      title: reservation.slot.title,
+      startsAt: reservation.slot.startsAt,
+      endsAt: reservation.slot.endsAt,
+      coachName: reservation.slot.coachName,
+      isPast: reservation.slot.startsAt < new Date(),
+    })),
     competitions: {
       upcoming: upcomingEntries,
       past: pastEntries,

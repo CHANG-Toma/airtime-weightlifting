@@ -195,7 +195,7 @@ export function analyzeCompetence(input: {
     aiReady: {
       status: "planned",
       message:
-        "Bientôt: suggestion de charges et axes de travail (IA). Le coach valide toujours.",
+        "Charges en % du record ci-dessous (US-10). Modèle FFHM ensuite. Le coach valide toujours.",
     },
   };
 }

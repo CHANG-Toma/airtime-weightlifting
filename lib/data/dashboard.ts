@@ -1,4 +1,6 @@
 import { Exercise, Role } from "@prisma/client";
+import { estimateNextTotal } from "@/lib/analysis/prediction";
+import { getNearbyCompetitionsCatalog } from "@/lib/data/nearby-competitions";
 import { prisma } from "@/lib/db";
 
 export const exerciseLabels: Record<Exercise, string> = {
@@ -124,6 +126,24 @@ export async function getAdherentDashboard(userId: string) {
     })
     .filter((r): r is NonNullable<typeof r> => r != null);
 
+  const prediction = estimateNextTotal({
+    currentTotal: competence.lifts.total,
+    sessionsLast30Days,
+  });
+
+  const openSlots = await prisma.trainingSlot.findMany({
+    where: {
+      startsAt: { gte: new Date() },
+      ...(user.role === Role.BOX ? { openToBox: true } : {}),
+    },
+    include: {
+      reservations: { select: { userId: true } },
+      _count: { select: { reservations: true } },
+    },
+    orderBy: { startsAt: "asc" },
+    take: 8,
+  });
+
   return {
     user,
     records,
@@ -133,6 +153,19 @@ export async function getAdherentDashboard(userId: string) {
     focus,
     strength,
     sessionsThisWeek,
+    prediction,
+    isBox: user.role === Role.BOX,
+    openSlots: openSlots.map((slot) => ({
+      id: slot.id,
+      title: slot.title,
+      notes: slot.notes,
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
+      coachName: slot.coachName,
+      capacity: slot.capacity,
+      reserved: slot._count.reservations,
+      alreadyBooked: slot.reservations.some((r) => r.userId === userId),
+    })),
     nextCompetition: nextEntry
       ? {
           name: nextEntry.competition.name,
@@ -169,25 +202,28 @@ function isWithinWeek(date: Date | null | undefined) {
 }
 
 export async function getCoachOverview() {
-  const [athletes, recentSessions, competitions] = await Promise.all([
-    loadAthletesWithRecords(),
-    prisma.trainingSession.findMany({
-      include: {
-        user: { select: { id: true, name: true } },
-        sets: true,
-      },
-      orderBy: { date: "desc" },
-      take: 8,
-    }),
+  const [athletes, recentSessions, competitions, entryTestsPassed, publicCount] =
+    await Promise.all([
+      loadAthletesWithRecords(),
+      prisma.trainingSession.findMany({
+        include: {
+          user: { select: { id: true, name: true } },
+          sets: true,
+        },
+        orderBy: { date: "desc" },
+        take: 8,
+      }),
     prisma.competition.findMany({
       where: { date: { gte: new Date() } },
       include: {
         _count: { select: { entries: true } },
       },
       orderBy: { date: "asc" },
-      take: 3,
+      take: 5,
     }),
-  ]);
+      prisma.entryTest.count({ where: { status: "PASSED" } }),
+      prisma.publicResult.count(),
+    ]);
 
   const healthLimit = daysFromNow(HEALTH_ALERT_DAYS);
   const membershipLimit = daysFromNow(MEMBERSHIP_ALERT_DAYS);
@@ -284,7 +320,82 @@ export async function getCoachOverview() {
     recentSessions,
     competitions,
     nextCompetition: competitions[0] ?? null,
+    smart: {
+      adoptionPct:
+        athletes.length === 0
+          ? 0
+          : Math.round((activeThisWeek / athletes.length) * 100),
+      adoptionTarget: 80,
+      conversionCount: entryTestsPassed,
+      conversionTarget: 10,
+      predictionStatus: publicCount > 0 ? "prototype" : "pending-data",
+      predictionTargetErrorPct: 5,
+      publicResultsCount: publicCount,
+    },
+    deadlineReminders: competitions.filter((c) => {
+      if (!c.entryDeadline) return false;
+      const in7 = daysFromNow(7);
+      return c.entryDeadline <= in7 && c.entryDeadline >= today;
+    }),
   };
+}
+
+/** US-04: tableau de bord groupe (records, présence, poids). */
+export async function getGroupBoard() {
+  const athletes = await loadAthletesWithRecords();
+  return athletes.map((athlete) => {
+    const records = athlete.personalRecords;
+    const lastSessionAt = athlete.trainingSessions[0]?.date ?? null;
+    return {
+      id: athlete.id,
+      name: athlete.name,
+      weightCategory: athlete.profile?.weightCategory ?? null,
+      bodyWeightKg: athlete.profile?.bodyWeightKg ?? null,
+      ffhmLicence: athlete.profile?.ffhmLicence ?? null,
+      snatch: bestRecord(records, Exercise.SNATCH),
+      cleanAndJerk: bestRecord(records, Exercise.CLEAN_AND_JERK),
+      total: totalFromRecords(records),
+      lastSessionAt,
+      activeThisWeek: isWithinWeek(lastSessionAt),
+      isMinor: Boolean(athlete.profile?.guardianContact),
+    };
+  });
+}
+
+export async function getPublicResultsPreview() {
+  const [count, latest, matched] = await Promise.all([
+    prisma.publicResult.count(),
+    prisma.publicResult.findMany({
+      orderBy: { meetDate: "desc" },
+      take: 12,
+    }),
+    prisma.publicResult.count({
+      where: { clubMatchedId: { not: null } },
+    }),
+  ]);
+  return { count, latest, matched };
+}
+
+export async function getBoxConversionBoard() {
+  const [boxMembers, tests, slots] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: Role.BOX },
+      orderBy: { name: "asc" },
+    }),
+    prisma.entryTest.findMany({
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    prisma.trainingSlot.findMany({
+      where: { startsAt: { gte: new Date() }, openToBox: true },
+      include: { _count: { select: { reservations: true } } },
+      orderBy: { startsAt: "asc" },
+      take: 10,
+    }),
+  ]);
+
+  return { boxMembers, tests, slots };
 }
 
 export async function getCoachAthletes() {
@@ -344,12 +455,76 @@ export async function getCoachHealth() {
       healthAttestationType: athlete.profile?.healthAttestationType ?? null,
       healthExpiresAt: healthExpires,
       membershipExpiresAt: membershipExpires,
+      membershipPaid: athlete.profile?.membershipPaid ?? false,
       guardianContact: athlete.profile?.guardianContact ?? null,
       healthUrgent: healthExpires != null && healthExpires <= healthLimit,
       membershipUrgent:
         membershipExpires != null && membershipExpires <= membershipLimit,
     };
   });
+}
+
+export async function getCoachTrainingBoard() {
+  const now = new Date();
+  const slots = await prisma.trainingSlot.findMany({
+    include: {
+      reservations: {
+        include: { user: { select: { id: true, name: true, role: true } } },
+        orderBy: { createdAt: "asc" },
+      },
+      _count: { select: { reservations: true } },
+    },
+    orderBy: { startsAt: "asc" },
+  });
+
+  const upcoming = slots.filter((slot) => slot.startsAt >= now);
+  const past = slots
+    .filter((slot) => slot.startsAt < now)
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+
+  return {
+    upcoming,
+    past,
+    counts: {
+      upcoming: upcoming.length,
+      past: past.length,
+      reservedUpcoming: upcoming.reduce(
+        (sum, slot) => sum + slot._count.reservations,
+        0,
+      ),
+    },
+  };
+}
+
+export async function getCompetitionSession(competitionId: string) {
+  const competition = await prisma.competition.findUnique({
+    where: { id: competitionId },
+    include: {
+      entries: {
+        include: {
+          user: { select: { id: true, name: true } },
+        },
+        orderBy: [{ category: "asc" }, { declaredTotal: "desc" }],
+      },
+    },
+  });
+
+  if (!competition) return null;
+
+  const liveEntries = competition.entries.filter(
+    (entry) => entry.status === "REGISTERED" || entry.status === "COMPLETED",
+  );
+
+  return {
+    competition: {
+      id: competition.id,
+      name: competition.name,
+      date: competition.date,
+      location: competition.location,
+    },
+    entries: liveEntries,
+    presentEntries: liveEntries.filter((entry) => entry.present === true),
+  };
 }
 
 export async function getCoachCompetitions() {
@@ -382,9 +557,22 @@ export async function getCoachCompetitions() {
     orderBy: { name: "asc" },
   });
 
+  const clubKeys = new Set(
+    competitions.map(
+      (competition) =>
+        `${competition.name}|${competition.date.toISOString().slice(0, 10)}`,
+    ),
+  );
+
+  const nearby = getNearbyCompetitionsCatalog().map((meet) => ({
+    ...meet,
+    alreadyImported: clubKeys.has(`${meet.name}|${meet.date}`),
+  }));
+
   return {
     upcoming,
     past,
+    nearby,
     athletes: athletes.map((athlete) => ({
       id: athlete.id,
       name: athlete.name,
@@ -393,6 +581,7 @@ export async function getCoachCompetitions() {
     counts: {
       upcoming: upcoming.length,
       past: past.length,
+      nearby: nearby.length,
       entriesUpcoming: upcoming.reduce((sum, c) => sum + c.entries.length, 0),
       entriesPast: past.reduce((sum, c) => sum + c.entries.length, 0),
     },

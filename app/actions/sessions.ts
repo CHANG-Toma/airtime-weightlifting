@@ -20,7 +20,7 @@ export async function logSessionSet(
 ): Promise<ActionState> {
   let session;
   try {
-    session = await requireSession([Role.ADHERENT]);
+    session = await requireSession([Role.ADHERENT, Role.BOX]);
   } catch {
     redirect("/mon-espace");
   }
@@ -66,6 +66,25 @@ export async function logSessionSet(
       sets: input.sets,
     },
   });
+
+  const bodyWeightRaw = formData.get("bodyWeightKg");
+  if (bodyWeightRaw != null && String(bodyWeightRaw).trim() !== "") {
+    const bodyWeightKg = Number(String(bodyWeightRaw).replace(",", "."));
+    if (Number.isFinite(bodyWeightKg) && bodyWeightKg > 0) {
+      await prisma.bodyWeightLog.create({
+        data: {
+          userId: session.id,
+          weightKg: bodyWeightKg,
+          loggedAt: today,
+        },
+      });
+      await prisma.athleteProfile.upsert({
+        where: { userId: session.id },
+        create: { userId: session.id, bodyWeightKg },
+        update: { bodyWeightKg },
+      });
+    }
+  }
 
   const recordBroken = await maybeUpdatePersonalRecord({
     userId: session.id,

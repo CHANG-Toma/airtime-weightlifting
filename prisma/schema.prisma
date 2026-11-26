@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   ADHERENT
+  BOX
   COACH
   PRESIDENT
 }
@@ -32,6 +33,13 @@ enum EntryStatus {
   COMPLETED
 }
 
+enum EntryTestStatus {
+  INTERESTED
+  SCHEDULED
+  PASSED
+  FAILED
+}
+
 model User {
   id            String   @id @default(cuid())
   email         String   @unique
@@ -41,25 +49,29 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  profile           AthleteProfile?
-  trainingSessions  TrainingSession[]
-  personalRecords   PersonalRecord[]
+  profile            AthleteProfile?
+  trainingSessions   TrainingSession[]
+  personalRecords    PersonalRecord[]
   competitionEntries CompetitionEntry[]
+  bodyWeightLogs     BodyWeightLog[]
+  reservations       Reservation[]
+  entryTests         EntryTest[]
 }
 
 model AthleteProfile {
-  id                        String    @id @default(cuid())
-  userId                    String    @unique
-  birthDate                 DateTime? @db.Date
-  weightCategory            String?
-  ffhmLicence               String?
-  guardianContact           String?
-  healthAttestationType     String?
+  id                         String    @id @default(cuid())
+  userId                     String    @unique
+  birthDate                  DateTime? @db.Date
+  weightCategory             String?
+  ffhmLicence                String?
+  guardianContact            String?
+  healthAttestationType      String?
   healthAttestationExpiresAt DateTime? @db.Date
-  membershipExpiresAt       DateTime? @db.Date
-  bodyWeightKg              Float?
-  createdAt                 DateTime  @default(now())
-  updatedAt                 DateTime  @updatedAt
+  membershipExpiresAt        DateTime? @db.Date
+  membershipPaid             Boolean   @default(false)
+  bodyWeightKg               Float?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -104,28 +116,122 @@ model PersonalRecord {
   @@index([userId, exercise])
 }
 
-model Competition {
+model BodyWeightLog {
   id        String   @id @default(cuid())
-  name      String
-  date      DateTime @db.Date
-  location  String?
+  userId    String
+  weightKg  Float
+  loggedAt  DateTime @db.Date
   createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedAt])
+}
+
+model Competition {
+  id            String    @id @default(cuid())
+  name          String
+  date          DateTime  @db.Date
+  location      String?
+  entryDeadline DateTime? @db.Date
+  createdAt     DateTime  @default(now())
 
   entries CompetitionEntry[]
 }
 
 model CompetitionEntry {
-  id             String      @id @default(cuid())
-  competitionId  String
-  userId         String
-  category       String?
-  declaredTotal  Float?
-  status         EntryStatus @default(DRAFT)
-  createdAt      DateTime    @default(now())
+  id            String      @id @default(cuid())
+  competitionId String
+  userId        String
+  category      String?
+  declaredTotal Float?
+  status        EntryStatus @default(DRAFT)
+  /** null = pas encore noté le jour J */
+  present       Boolean?
+  /** Barres annoncées (kg) */
+  snatch1       Float?
+  snatch2       Float?
+  snatch3       Float?
+  cleanJerk1    Float?
+  cleanJerk2    Float?
+  cleanJerk3    Float?
+  /** null = pas encore jugé */
+  snatch1Ok     Boolean?
+  snatch2Ok     Boolean?
+  snatch3Ok     Boolean?
+  cleanJerk1Ok  Boolean?
+  cleanJerk2Ok  Boolean?
+  cleanJerk3Ok  Boolean?
+  resultTotal   Float?
+  createdAt     DateTime    @default(now())
 
   competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([competitionId, userId])
   @@index([userId])
+}
+
+model TrainingSlot {
+  id           String   @id @default(cuid())
+  title        String   @default("Séance haltéro")
+  notes        String?
+  startsAt     DateTime
+  endsAt       DateTime
+  capacity     Int      @default(8)
+  coachName    String
+  /** Visible aussi aux membres box (US-09) */
+  openToBox    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  reservations Reservation[]
+
+  @@index([startsAt])
+}
+
+model Reservation {
+  id        String   @id @default(cuid())
+  slotId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  slot TrainingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, userId])
+  @@index([userId])
+}
+
+model EntryTest {
+  id        String          @id @default(cuid())
+  userId    String
+  status    EntryTestStatus @default(INTERESTED)
+  notes     String?
+  testedAt  DateTime?       @db.Date
+  createdAt DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/** Résultats publics importés (US-08) - noms externes pseudonymisés. */
+model PublicResult {
+  id             String   @id @default(cuid())
+  externalKey    String   @unique
+  federation     String
+  meetName       String
+  meetDate       DateTime @db.Date
+  athleteAlias   String
+  sex            String?
+  weightClass    String?
+  snatchKg       Float?
+  cleanJerkKg    Float?
+  totalKg        Float?
+  clubMatchedId  String?
+  createdAt      DateTime @default(now())
+
+  @@index([meetDate])
+  @@index([federation])
+  @@index([clubMatchedId])
 }

@@ -35,11 +35,16 @@ export function CompetitionCreateForm() {
           <span className={labelClass}>{copy.date}</span>
           <input name="date" type="date" required className={fieldClass} />
         </label>
-        <label className="block sm:col-span-3">
+        <label className="block sm:col-span-2">
           <span className={labelClass}>{copy.location}</span>
           <input name="location" className={fieldClass} />
         </label>
+        <label className="block">
+          <span className={labelClass}>{copy.entryDeadline}</span>
+          <input name="entryDeadline" type="date" className={fieldClass} />
+        </label>
       </div>
+      <p className="mt-2 text-xs text-muted">{copy.entryDeadlineHint}</p>
       {state.message ? (
         <p className="mt-3 text-sm text-red-700" role="status">
           {state.message}
