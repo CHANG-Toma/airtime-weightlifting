@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ScoreWorkoutBlockForm } from "@/components/dashboard/ScoreWorkoutBlockForm";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { labelExercise, labelExerciseEn } from "@/lib/data/dashboard";
 import type { Exercise } from "@prisma/client";
@@ -86,14 +85,14 @@ export function AdherentDayCarousel({
 
       <ul
         ref={scrollerRef}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 touch-pan-x [scrollbar-width:none] sm:-mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {blocks.map((block) => (
           <li
             key={block.id}
             className="w-[min(100%,22rem)] shrink-0 snap-center sm:w-[min(100%,24rem)]"
           >
-            <article className="flex h-full min-h-[17rem] flex-col rounded-3xl border border-border bg-surface p-5 shadow-[0_18px_50px_-36px_rgba(26,43,74,0.45)]">
+            <article className="flex h-full min-h-[17rem] flex-col rounded-3xl border border-border bg-surface p-5 shadow-[0_18px_50px_-36px_rgba(26,43,74,0.45)] touch-manipulation">
               <p className="text-xs tracking-[0.12em] text-muted uppercase">
                 {block.slotTitle}
               </p>
@@ -134,17 +133,9 @@ export function AdherentDayCarousel({
                 </p>
               ) : null}
 
-              <div className="mt-auto pt-4">
-                {block.maxKg == null ? (
-                  <p className="text-sm text-muted">{copy.noMax}</p>
-                ) : (
-                  <ScoreWorkoutBlockForm
-                    workoutBlockId={block.id}
-                    defaultWeightKg={block.targetKg}
-                    scoredKg={block.scoredKg}
-                  />
-                )}
-              </div>
+              {block.maxKg == null ? (
+                <p className="mt-auto pt-4 text-sm text-muted">{copy.noMax}</p>
+              ) : null}
             </article>
           </li>
         ))}

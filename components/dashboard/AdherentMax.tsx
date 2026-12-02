@@ -64,7 +64,7 @@ export function AdherentMax({ data }: { data: Data }) {
               role="tab"
               aria-selected={active}
               onClick={() => setCategory(key)}
-              className={`inline-flex h-10 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+              className={`inline-flex h-11 shrink-0 cursor-pointer touch-manipulation items-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
                 active
                   ? "bg-navy text-white"
                   : "border border-border bg-surface text-ink hover:border-navy hover:text-navy"

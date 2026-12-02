@@ -100,7 +100,7 @@ export function AdherentBottomNav() {
             <li key={item.href} className="min-w-0 flex-1">
               <Link
                 href={item.href}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+                className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
                   active ? "text-navy" : "text-muted hover:text-ink"
                 }`}
               >

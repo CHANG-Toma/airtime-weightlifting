@@ -237,7 +237,7 @@ export async function getAdherentDashboard(userId: string) {
   const records = (
     [
       Exercise.SNATCH,
-      Exercise.CLEAN_AND_JERK,
+      Exercise.CLEAN_AND_JERK, 
       Exercise.FRONT_SQUAT,
       Exercise.BACK_SQUAT,
     ] as const

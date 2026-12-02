@@ -152,7 +152,7 @@ export function AdherentTrainingCalendar({ slots }: { slots: CalendarSlot[] }) {
           <button
             type="button"
             onClick={() => shiftWeek(-1)}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-lg text-muted transition-colors hover:bg-background hover:text-ink"
+            className="inline-flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-lg text-muted transition-colors hover:bg-background hover:text-ink"
             aria-label={trainingCopy.weekPrev}
           >
             ‹
@@ -191,7 +191,7 @@ export function AdherentTrainingCalendar({ slots }: { slots: CalendarSlot[] }) {
           <button
             type="button"
             onClick={() => shiftWeek(1)}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-lg text-muted transition-colors hover:bg-background hover:text-ink"
+            className="inline-flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-lg text-muted transition-colors hover:bg-background hover:text-ink"
             aria-label={trainingCopy.weekNext}
           >
             ›
@@ -217,9 +217,9 @@ export function AdherentTrainingCalendar({ slots }: { slots: CalendarSlot[] }) {
                 key={key}
                 type="button"
                 onClick={() => selectDay(key)}
-                className={`flex min-h-[4.25rem] cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-2 transition-all duration-200 ${
+                className={`flex min-h-14 cursor-pointer touch-manipulation flex-col items-center justify-center rounded-2xl px-1 py-2 transition-colors ${
                   selected
-                    ? "scale-[1.02] bg-navy text-white shadow-sm"
+                    ? "bg-navy text-white shadow-sm"
                     : isToday
                       ? "bg-navy/8 text-navy"
                       : "text-muted hover:bg-background hover:text-ink"

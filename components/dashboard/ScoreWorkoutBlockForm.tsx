@@ -28,7 +28,12 @@ export function ScoreWorkoutBlockForm({
   );
 
   return (
-    <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
+    <form
+      action={action}
+      className="mt-2 flex flex-wrap items-end gap-2 touch-manipulation"
+      onClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
       <input type="hidden" name="workoutBlockId" value={workoutBlockId} />
       <label className="min-w-0 flex-1">
         <span className="sr-only">{dashboardCopy.sessionForm.weight}</span>
@@ -41,7 +46,7 @@ export function ScoreWorkoutBlockForm({
           required
           defaultValue={scoredKg ?? defaultWeightKg ?? undefined}
           placeholder="kg"
-          className={`${fieldClass} h-11 rounded-xl text-center font-display text-lg ${
+          className={`${fieldClass} h-12 rounded-xl text-center font-display text-lg ${
             tone === "dark"
               ? "border-white/25 bg-white/10 text-white placeholder:text-white/40"
               : ""
@@ -51,7 +56,7 @@ export function ScoreWorkoutBlockForm({
       <button
         type="submit"
         disabled={pending}
-        className={`inline-flex h-11 cursor-pointer items-center rounded-full px-4 text-sm font-medium disabled:opacity-60 ${
+        className={`inline-flex h-12 min-w-20 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium disabled:opacity-60 ${
           tone === "dark"
             ? "bg-white text-navy hover:bg-white/90"
             : "bg-navy text-white hover:bg-navy-soft"

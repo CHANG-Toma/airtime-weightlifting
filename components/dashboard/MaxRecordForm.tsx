@@ -64,7 +64,7 @@ export function MaxRecordForm({
   const dialog =
     open && mounted
       ? createPortal(
-          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
+          <div className="fixed inset-0 z-[100] flex items-end justify-center touch-manipulation sm:items-center sm:p-4">
             <button
               type="button"
               aria-label={copy.maxClose}
@@ -76,6 +76,8 @@ export function MaxRecordForm({
               aria-modal="true"
               aria-labelledby={titleId}
               className="animate-day-swap relative z-10 w-full max-w-md rounded-t-3xl bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-16px_48px_-8px_rgba(0,0,0,0.35)] sm:rounded-3xl sm:p-6"
+              onClick={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
             >
               <div
                 aria-hidden
@@ -171,7 +173,7 @@ export function MaxRecordForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-full min-h-20 w-full cursor-pointer flex-col justify-between gap-2 rounded-2xl border border-border bg-surface px-3 py-3 text-left shadow-[0_10px_28px_-24px_rgba(26,43,74,0.55)] transition-[border-color,transform,background-color] hover:border-navy hover:bg-navy/[0.03] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+        className="flex h-full min-h-20 w-full cursor-pointer touch-manipulation flex-col justify-between gap-2 rounded-2xl border border-border bg-surface px-3 py-3 text-left shadow-[0_10px_28px_-24px_rgba(26,43,74,0.55)] transition-[border-color,background-color] hover:border-navy hover:bg-navy/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
         aria-haspopup="dialog"
         aria-label={`${copy.maxEdit}: ${labelExercise(exercise)}`}
       >
