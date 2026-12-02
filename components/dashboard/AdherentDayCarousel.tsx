@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ScoreWorkoutBlockForm } from "@/components/dashboard/ScoreWorkoutBlockForm";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { exerciseLabels } from "@/lib/data/dashboard";
+import { labelExercise, labelExerciseEn } from "@/lib/data/dashboard";
 import type { Exercise } from "@prisma/client";
 
 export type DayCarouselBlock = {
@@ -102,7 +102,11 @@ export function AdherentDayCarousel({
               </p>
 
               <h3 className="mt-4 font-display text-2xl uppercase tracking-tight text-ink">
-                {exerciseLabels[block.exercise]}
+                {labelExercise(block.exercise)}
+                <span className="font-normal text-muted">
+                  {" "}
+                  / {labelExerciseEn(block.exercise)}
+                </span>
               </h3>
               <p className="mt-1 text-sm text-muted">
                 {block.pctOfMax}

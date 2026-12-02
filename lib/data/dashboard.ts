@@ -9,52 +9,137 @@ import {
   startOfDay,
 } from "@/lib/training/prescribe";
 
-export const exerciseLabels: Record<Exercise, string> = {
+/** Littéraux stables (évite undefined si le client Prisma HMR est en retard). */
+export const exerciseLabels = {
   SNATCH: "Arraché",
+  POWER_SNATCH: "Arraché puissance",
+  HANG_SNATCH: "Arraché hang",
+  HANG_POWER_SNATCH: "Arraché hang puissance",
+  SNATCH_PULL: "Tiré arraché",
+  SNATCH_BALANCE: "Snatch balance",
   CLEAN_AND_JERK: "Épaulé-jeté",
+  CLEAN: "Épaulé",
+  POWER_CLEAN: "Épaulé puissance",
+  HANG_CLEAN: "Épaulé hang",
+  HANG_POWER_CLEAN: "Épaulé hang puissance",
+  CLEAN_PULL: "Tiré épaulé",
+  PUSH_PRESS: "Push press",
+  PUSH_JERK: "Push jerk",
+  SPLIT_JERK: "Split jerk",
+  SHOULDER_PRESS: "Développé militaire",
   FRONT_SQUAT: "Squat avant",
   BACK_SQUAT: "Squat arrière",
-  POWER_SNATCH: "Arraché puissance",
-  POWER_CLEAN: "Épaulé puissance",
   OVERHEAD_SQUAT: "Squat overhead",
-  SNATCH_PULL: "Tiré arraché",
-  CLEAN_PULL: "Tiré épaulé",
   DEADLIFT: "Soulevé de terre",
-  PUSH_PRESS: "Push press",
   OTHER: "Autre",
-};
+} as const satisfies Record<Exercise, string>;
+
+/** Termes CrossFit / haltéro EN. */
+export const exerciseLabelsEn = {
+  SNATCH: "Snatch",
+  POWER_SNATCH: "Power Snatch",
+  HANG_SNATCH: "Hang Snatch",
+  HANG_POWER_SNATCH: "Hang Power Snatch",
+  SNATCH_PULL: "Snatch Pull",
+  SNATCH_BALANCE: "Snatch Balance",
+  CLEAN_AND_JERK: "Clean & Jerk",
+  CLEAN: "Clean",
+  POWER_CLEAN: "Power Clean",
+  HANG_CLEAN: "Hang Clean",
+  HANG_POWER_CLEAN: "Hang Power Clean",
+  CLEAN_PULL: "Clean Pull",
+  PUSH_PRESS: "Push Press",
+  PUSH_JERK: "Push Jerk",
+  SPLIT_JERK: "Split Jerk",
+  SHOULDER_PRESS: "Shoulder Press",
+  FRONT_SQUAT: "Front Squat",
+  BACK_SQUAT: "Back Squat",
+  OVERHEAD_SQUAT: "Overhead Squat",
+  DEADLIFT: "Deadlift",
+  OTHER: "Other",
+} as const satisfies Record<Exercise, string>;
+
+export function labelExercise(exercise: Exercise): string {
+  return exerciseLabels[exercise] ?? String(exercise);
+}
+
+export function labelExerciseEn(exercise: Exercise): string {
+  return exerciseLabelsEn[exercise] ?? String(exercise);
+}
 
 /** Mouvements suivis pour la fiche stats coach (hors OTHER). */
-export const trackedExercises: Exercise[] = [
-  Exercise.SNATCH,
-  Exercise.CLEAN_AND_JERK,
-  Exercise.FRONT_SQUAT,
-  Exercise.BACK_SQUAT,
-  Exercise.POWER_SNATCH,
-  Exercise.POWER_CLEAN,
-  Exercise.OVERHEAD_SQUAT,
-  Exercise.SNATCH_PULL,
-  Exercise.CLEAN_PULL,
-  Exercise.DEADLIFT,
-  Exercise.PUSH_PRESS,
-];
+export const trackedExercises = [
+  "SNATCH",
+  "POWER_SNATCH",
+  "HANG_SNATCH",
+  "HANG_POWER_SNATCH",
+  "SNATCH_PULL",
+  "SNATCH_BALANCE",
+  "CLEAN_AND_JERK",
+  "CLEAN",
+  "POWER_CLEAN",
+  "HANG_CLEAN",
+  "HANG_POWER_CLEAN",
+  "CLEAN_PULL",
+  "PUSH_PRESS",
+  "PUSH_JERK",
+  "SPLIT_JERK",
+  "SHOULDER_PRESS",
+  "FRONT_SQUAT",
+  "BACK_SQUAT",
+  "OVERHEAD_SQUAT",
+  "DEADLIFT",
+] as const satisfies readonly Exercise[];
 
 export const exerciseGroups = {
-  olympic: [Exercise.SNATCH, Exercise.CLEAN_AND_JERK] as const,
-  strength: [
-    Exercise.FRONT_SQUAT,
-    Exercise.BACK_SQUAT,
-    Exercise.DEADLIFT,
-  ] as const,
+  olympic: ["SNATCH", "CLEAN", "CLEAN_AND_JERK"],
+  strength: ["FRONT_SQUAT", "BACK_SQUAT", "DEADLIFT", "SHOULDER_PRESS"],
   accessory: [
-    Exercise.POWER_SNATCH,
-    Exercise.POWER_CLEAN,
-    Exercise.OVERHEAD_SQUAT,
-    Exercise.SNATCH_PULL,
-    Exercise.CLEAN_PULL,
-    Exercise.PUSH_PRESS,
-  ] as const,
-};
+    "POWER_SNATCH",
+    "HANG_SNATCH",
+    "HANG_POWER_SNATCH",
+    "SNATCH_PULL",
+    "SNATCH_BALANCE",
+    "POWER_CLEAN",
+    "HANG_CLEAN",
+    "HANG_POWER_CLEAN",
+    "CLEAN_PULL",
+    "PUSH_PRESS",
+    "PUSH_JERK",
+    "SPLIT_JERK",
+    "OVERHEAD_SQUAT",
+  ],
+} as const satisfies Record<string, readonly Exercise[]>;
+
+/** Catégories Max adhérent (filtres UI). Un mouvement = une seule catégorie. */
+export const adherentMaxCategories = {
+  force: [
+    "FRONT_SQUAT",
+    "BACK_SQUAT",
+    "DEADLIFT",
+    "OVERHEAD_SQUAT",
+    "SHOULDER_PRESS",
+  ],
+  snatch: [
+    "SNATCH",
+    "POWER_SNATCH",
+    "HANG_SNATCH",
+    "HANG_POWER_SNATCH",
+    "SNATCH_PULL",
+    "SNATCH_BALANCE",
+  ],
+  clean: [
+    "CLEAN",
+    "CLEAN_AND_JERK",
+    "POWER_CLEAN",
+    "HANG_CLEAN",
+    "HANG_POWER_CLEAN",
+    "CLEAN_PULL",
+  ],
+  jerk: ["PUSH_PRESS", "PUSH_JERK", "SPLIT_JERK"],
+} as const satisfies Record<string, readonly Exercise[]>;
+
+export type AdherentMaxCategory = keyof typeof adherentMaxCategories;
 
 const HEALTH_ALERT_DAYS = 30;
 const MEMBERSHIP_ALERT_DAYS = 30;

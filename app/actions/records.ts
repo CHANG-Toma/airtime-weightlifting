@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { RecordSource, Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
-import { maybeUpdatePersonalRecord } from "@/lib/records/update";
+import { setPersonalMax } from "@/lib/records/update";
 import { parsePersonalRecordForm } from "@/lib/validation/forms";
 
 export type RecordActionState = {
@@ -34,7 +34,7 @@ export async function updatePersonalMax(
   const today = new Date();
   today.setHours(12, 0, 0, 0);
 
-  const recordBroken = await maybeUpdatePersonalRecord({
+  const updated = await setPersonalMax({
     userId: session.id,
     exercise: input.exercise,
     weightKg: input.weightKg,
@@ -46,8 +46,8 @@ export async function updatePersonalMax(
   revalidatePath("/dashboard/adherent/max");
 
   return {
-    ok: true,
-    message: recordBroken ? "updated" : "unchanged",
-    recordBroken,
+    ok: updated,
+    message: updated ? "updated" : "invalid",
+    recordBroken: updated,
   };
 }
