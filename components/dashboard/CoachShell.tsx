@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { CoachSidebar } from "@/components/dashboard/CoachSidebar";
-import { dashboardCopy } from "@/components/dashboard/copy";
 
 type CoachShellProps = {
   title: string;
@@ -29,20 +28,15 @@ export function CoachShell({
           <h1 className="sr-only">{title}</h1>
         ) : (
           <header className="sticky top-0 z-20 border-b border-border bg-surface px-4 py-4 sm:px-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h1 className="font-display text-xl uppercase tracking-tight text-ink sm:text-2xl">
-                  {title}
-                </h1>
-                {support ? (
-                  <p className="mt-1 max-w-xl text-sm leading-snug text-muted">
-                    {support}
-                  </p>
-                ) : null}
-              </div>
-              <p className="shrink-0 rounded-sm bg-background px-2 py-1 text-xs text-muted">
-                {dashboardCopy.demoBanner}
-              </p>
+            <div className="min-w-0">
+              <h1 className="font-display text-xl uppercase tracking-tight text-ink sm:text-2xl">
+                {title}
+              </h1>
+              {support ? (
+                <p className="mt-1 max-w-xl text-sm leading-snug text-muted">
+                  {support}
+                </p>
+              ) : null}
             </div>
           </header>
         )}

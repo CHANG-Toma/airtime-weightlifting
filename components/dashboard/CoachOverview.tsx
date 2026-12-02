@@ -12,7 +12,7 @@ const links = [
     label: dashboardCopy.nav.training,
     hint: dashboardCopy.overview.linkTrainingHint,
   },
-  {
+  { 
     href: "/dashboard/coach/competitions",
     label: dashboardCopy.nav.competitions,
     hint: dashboardCopy.overview.linkCompetitionsHint,

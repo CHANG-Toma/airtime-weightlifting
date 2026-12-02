@@ -274,3 +274,19 @@ export function parseScoreWorkoutBlockForm(formData: FormData) {
         : undefined,
   });
 }
+
+export const personalRecordSchema = z.object({
+  exercise: exerciseEnum.refine((value) => value !== Exercise.OTHER),
+  weightKg: z.number().positive().max(500),
+});
+
+export type PersonalRecordInput = z.infer<typeof personalRecordSchema>;
+
+export function parsePersonalRecordForm(
+  formData: FormData,
+): PersonalRecordInput {
+  return personalRecordSchema.parse({
+    exercise: String(formData.get("exercise")),
+    weightKg: requiredFloat(formData.get("weightKg")),
+  });
+}

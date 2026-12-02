@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ScoreWorkoutBlockForm } from "@/components/dashboard/ScoreWorkoutBlockForm";
+import {
+  AdherentDayCarousel,
+  type DayCarouselBlock,
+} from "@/components/dashboard/AdherentDayCarousel";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { exerciseLabels } from "@/lib/data/dashboard";
 import type { getAdherentDashboard } from "@/lib/data/dashboard";
 
 type CalendarSlot = NonNullable<
@@ -102,6 +104,30 @@ export function AdherentTrainingCalendar({ slots }: { slots: CalendarSlot[] }) {
   }, [slots]);
 
   const selectedSlots = slotsByDay.get(selectedKey) ?? [];
+  const dayBlocks = useMemo(() => {
+    const cards: DayCarouselBlock[] = [];
+    const daySlots = slotsByDay.get(selectedKey) ?? [];
+    for (const slot of daySlots) {
+      const when = formatSlotWhen(slot.startsAt, slot.endsAt);
+      for (const block of slot.blocks) {
+        cards.push({
+          id: block.id,
+          exercise: block.exercise,
+          pctOfMax: block.pctOfMax,
+          sets: block.sets,
+          reps: block.reps,
+          maxKg: block.maxKg,
+          targetKg: block.targetKg,
+          scoredKg: block.scoredKg,
+          coachingTip: block.coachingTip,
+          slotTitle: slot.title,
+          slotWhen: when,
+          coachName: slot.coachName,
+        });
+      }
+    }
+    return cards;
+  }, [selectedKey, slotsByDay]);
   const monthLabel = new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
@@ -296,86 +322,25 @@ export function AdherentTrainingCalendar({ slots }: { slots: CalendarSlot[] }) {
           {formatSelectedDay(selectedKey)}
         </h2>
 
-        {selectedSlots.length === 0 ? (
-          <p className="mt-5 rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted">
-            {copy.todayEmpty}
+        {selectedSlots.some((slot) => slot.notes) ? (
+          <p className="mt-2 text-sm text-muted">
+            {selectedSlots
+              .map((slot) => slot.notes)
+              .filter(Boolean)
+              .join(" / ")}
           </p>
-        ) : (
-          <ul className="mt-5 flex flex-col gap-3">
-            {selectedSlots.map((slot) => (
-              <li
-                key={slot.id}
-                className="rounded-2xl border border-border bg-background p-4"
-              >
-                <h3 className="text-lg font-medium text-ink">{slot.title}</h3>
-                <p className="mt-1 text-sm text-muted">
-                  {formatSlotWhen(slot.startsAt, slot.endsAt)} · {copy.todayCoach}{" "}
-                  {slot.coachName}
-                </p>
-                {slot.notes ? (
-                  <p className="mt-2 text-sm text-muted">{slot.notes}</p>
-                ) : null}
+        ) : null}
 
-                {slot.blocks.length === 0 ? (
-                  <p className="mt-4 text-sm text-muted">
-                    {trainingCopy.noBlocks}
-                  </p>
-                ) : (
-                  <ul className="mt-4 space-y-3 border-t border-border pt-4">
-                    {slot.blocks.map((block, index) => (
-                      <li
-                        key={block.id}
-                        className="rounded-2xl bg-surface px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--border)]"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-ink">
-                              {index + 1}. {exerciseLabels[block.exercise]}
-                            </p>
-                            <p className="mt-0.5 text-sm text-muted">
-                              {block.pctOfMax}
-                              {copy.blockPct} · {block.sets} × {block.reps}
-                              {block.maxKg != null
-                                ? ` · max ${block.maxKg} kg`
-                                : ""}
-                            </p>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="text-xs text-muted">
-                              {block.scoredKg != null
-                                ? copy.blockScored
-                                : copy.blockTarget}
-                            </p>
-                            <p className="font-display text-2xl tabular-nums text-navy">
-                              {block.scoredKg ?? block.targetKg ?? "—"}
-                              <span className="ml-1 text-sm text-muted">
-                                {copy.kg}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-                        {block.coachingTip ? (
-                          <p className="mt-2 text-sm leading-relaxed text-muted">
-                            {block.coachingTip}
-                          </p>
-                        ) : null}
-                        {block.maxKg == null ? (
-                          <p className="mt-2 text-sm text-muted">{copy.noMax}</p>
-                        ) : (
-                          <ScoreWorkoutBlockForm
-                            workoutBlockId={block.id}
-                            defaultWeightKg={block.targetKg}
-                            scoredKg={block.scoredKg}
-                          />
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="mt-5">
+          <AdherentDayCarousel
+            blocks={dayBlocks}
+            emptyLabel={
+              selectedSlots.length === 0
+                ? copy.todayEmpty
+                : trainingCopy.noBlocks
+            }
+          />
+        </div>
       </div>
     </section>
   );

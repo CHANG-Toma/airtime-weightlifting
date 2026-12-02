@@ -47,7 +47,6 @@ export function DashboardShell({
       </header>
 
       <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <p className="mb-6 text-sm text-muted">{dashboardCopy.demoBanner}</p>
         {children}
       </div>
     </div>
