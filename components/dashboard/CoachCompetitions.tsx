@@ -9,6 +9,7 @@ import { CompetitionRegisterForm } from "@/components/dashboard/CompetitionRegis
 import { CompetitionResultsForm } from "@/components/dashboard/CompetitionResultsForm";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatDate, formatKg } from "@/components/dashboard/format";
+import { ExternalLink } from "@/components/ui/ExternalLink";
 import type { getCoachCompetitions } from "@/lib/data/dashboard";
 
 type Data = Awaited<ReturnType<typeof getCoachCompetitions>>;
@@ -174,9 +175,21 @@ export function CoachCompetitions({ data }: { data: Data }) {
       {tab === "nearby" ? (
         <section className="flex flex-col gap-3">
           <p className="text-sm text-muted">{copy.nearbySupport}</p>
+          <p className="text-xs text-muted">
+            {data.nearbyMeta.source === "live"
+              ? copy.nearbyLive
+              : copy.nearbyFallback}
+          </p>
+          {data.nearbyMeta.source === "live" &&
+          data.nearbyMeta.liveUpcomingCount === 0 &&
+          data.nearby.length > 0 ? (
+            <p className="text-sm text-muted">{copy.nearbyRecentNote}</p>
+          ) : null}
           {data.nearby.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
-              {copy.emptyNearby}
+              {data.nearbyMeta.source === "live"
+                ? copy.nearbyEmptyLive
+                : copy.emptyNearby}
             </p>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -187,15 +200,34 @@ export function CoachCompetitions({ data }: { data: Data }) {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate text-base font-medium text-ink">
-                        {meet.name}
-                      </h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-medium text-ink">
+                          {meet.name}
+                        </h3>
+                        {meet.timing === "recent" ? (
+                          <span className="text-xs font-medium text-muted">
+                            {copy.nearbyRecentBadge}
+                          </span>
+                        ) : null}
+                      </div>
                       <p className="mt-1 text-sm text-muted">
                         {formatDate(new Date(meet.date))} · {meet.location}
                       </p>
                       <p className="mt-1 text-xs text-muted">
-                        {meet.distanceKm} km · {meet.source}
+                        {meet.distanceKm != null
+                          ? `${meet.distanceKm} km · `
+                          : ""}
+                        {meet.kind ? `${meet.kind} · ` : ""}
+                        {meet.source}
                       </p>
+                      {meet.url ? (
+                        <ExternalLink
+                          href={meet.url}
+                          className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-navy underline-offset-2 hover:underline"
+                        >
+                          {copy.nearbyOpenSource}
+                        </ExternalLink>
+                      ) : null}
                     </div>
                     {meet.alreadyImported ? (
                       <span className="shrink-0 text-xs font-medium text-navy">

@@ -58,13 +58,15 @@ export const dashboardCopy = {
     palmaresResult: "Total",
     palmaresCategory: "Catégorie",
     ffhmPageTitle: "FFHM",
-    ffhmPageSupport: "Licence, santé et cotisation.",
+    ffhmPageSupport: "Référentiel officiel Scoresheet.",
     ffhmLicence: "Licence FFHM",
     ffhmCategory: "Catégorie",
     ffhmHealth: "Attestation santé",
     ffhmMembership: "Cotisation",
     ffhmGuardian: "Contact parent",
     ffhmEmpty: "Complète ta fiche avec le coach.",
+    ffhmCategoriesTitle: "Catégories",
+    ffhmCategoriesSupport: "Âge et poids officiels pour la saison en cours.",
   },
   adherentNav: {
     session: "Séance",
@@ -243,9 +245,17 @@ export const dashboardCopy = {
     past: "Passées",
     nearby: "Alentours",
     nearbySupport:
-      "Compétitions IDF / Yvelines (catalogue local). Ajoute-les au club en un tap.",
+      "Ligue Île-de-France via Scoresheet FFHM. Ajoute-les au club en un tap.",
+    nearbyLive: "Scoresheet FFHM",
+    nearbyFallback: "Catalogue local (FFHM injoignable)",
+    nearbyEmptyLive:
+      "Aucune compétition IDF à venir sur Scoresheet pour le moment.",
+    nearbyRecentNote:
+      "Rien à venir publié : voici les compétitions IDF récentes.",
+    nearbyRecentBadge: "Récente",
     nearbyImport: "Ajouter au club",
     nearbyImported: "Déjà au club",
+    nearbyOpenSource: "Voir sur FFHM",
     emptyNearby: "Aucune compétition alentours.",
     emptyUpcoming: "Aucune compétition à venir.",
     emptyPast: "Aucun historique pour l'instant.",
@@ -406,6 +416,31 @@ export const dashboardCopy = {
     register: "Inscrire",
     saving: "…",
   },
+  importsPage: {
+    support: "Référentiel Scoresheet et imports résultats publics.",
+    resultsTitle: "Imports résultats",
+    resultsRule: "Noms externes = alias. Pas de doublon (externalKey).",
+    resultsImported: "Lignes importées",
+    resultsMatched: "Rapprochées club",
+    categoriesTitle: "FFHM",
+    categoriesSupport: "Âge et poids officiels. Cache 6 h.",
+  },
+  ffhmCategories: {
+    title: "Catégories",
+    season: "Saison",
+    support: "Âge et poids officiels. Cache 6 h.",
+    empty: "Catégories FFHM indisponibles. Réessaie plus tard.",
+    tabAge: "Âge",
+    tabWeight: "Poids",
+    genderMasculin: "Masculin",
+    genderFeminin: "Féminin",
+    weightAgeLabel: "Catégorie d'âge",
+    weightEmpty: "Aucune catégorie de poids pour ce filtre.",
+    ageEmpty: "Aucune catégorie d'âge pour ce filtre.",
+    openScoresheet: "Ouvrir Scoresheet",
+    sourceLive: "Scoresheet · synchro OK",
+    sourceError: "Scoresheet injoignable",
+  },
 } as const;
 
 export const coachNavItems = [
@@ -427,6 +462,11 @@ export const coachNavItems = [
   {
     href: "/dashboard/coach/competitions",
     label: dashboardCopy.nav.competitions,
+    match: "prefix" as const,
+  },
+  {
+    href: "/dashboard/coach/imports",
+    label: dashboardCopy.nav.imports,
     match: "prefix" as const,
   },
 ] as const;

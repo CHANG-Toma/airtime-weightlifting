@@ -764,7 +764,8 @@ export async function getCoachCompetitions() {
     ),
   );
 
-  const nearby = getNearbyCompetitionsCatalog().map((meet) => ({
+  const nearbyCatalog = await getNearbyCompetitionsCatalog();
+  const nearby = nearbyCatalog.meets.map((meet) => ({
     ...meet,
     alreadyImported: clubKeys.has(`${meet.name}|${meet.date}`),
   }));
@@ -773,6 +774,12 @@ export async function getCoachCompetitions() {
     upcoming,
     past,
     nearby,
+    nearbyMeta: {
+      source: nearbyCatalog.source,
+      fetchedAt: nearbyCatalog.fetchedAt,
+      error: nearbyCatalog.error,
+      liveUpcomingCount: nearbyCatalog.liveUpcomingCount,
+    },
     athletes: athletes.map((athlete) => ({
       id: athlete.id,
       name: athlete.name,
