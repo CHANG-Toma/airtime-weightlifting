@@ -7,7 +7,6 @@ import type { getFfhmCategoriesReference } from "@/lib/data/ffhm-reference";
 
 type Data = Awaited<ReturnType<typeof getFfhmCategoriesReference>>;
 type Gender = "Masculin" | "Féminin";
-type Tab = "age" | "weight";
 
 type FfhmCategoriesPanelProps = {
   data: Data;
@@ -19,6 +18,9 @@ type FfhmCategoriesPanelProps = {
 
 const labels = dashboardCopy.ffhmCategories;
 
+const selectClassName =
+  "h-12 w-full rounded-xl border border-border bg-surface px-3 text-base text-ink";
+
 export function FfhmCategoriesPanel({
   data,
   title = labels.title,
@@ -26,7 +28,6 @@ export function FfhmCategoriesPanel({
   showScoresheetLink = true,
   highlightedWeight = null,
 }: FfhmCategoriesPanelProps) {
-  const [tab, setTab] = useState<Tab>("age");
   const [gender, setGender] = useState<Gender>("Masculin");
 
   const ageRows = useMemo(
@@ -59,7 +60,7 @@ export function FfhmCategoriesPanel({
     data.meta.ok && (data.age.length > 0 || data.weight.length > 0);
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
         <div>
           <h2 className="font-display text-xl uppercase tracking-tight text-ink sm:text-2xl">
@@ -92,165 +93,112 @@ export function FfhmCategoriesPanel({
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface p-1.5">
-            {(
-              [
-                ["age", labels.tabAge],
-                ["weight", labels.tabWeight],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`inline-flex h-12 items-center justify-center rounded-xl text-sm font-medium ${
-                  tab === id ? "bg-navy text-white" : "text-ink"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted">
+              {labels.genderLabel}
+            </span>
+            <select
+              className={selectClassName}
+              value={gender}
+              onChange={(event) => setGender(event.target.value as Gender)}
+            >
+              <option value="Masculin">{labels.genderMasculin}</option>
+              <option value="Féminin">{labels.genderFeminin}</option>
+            </select>
+          </label>
+
+          <div className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium text-ink">{labels.sectionAge}</h3>
+            {ageRows.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+                {labels.ageEmpty}
+              </p>
+            ) : (
+              <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+                {ageRows.map((row) => (
+                  <li
+                    key={`${row.gender}-${row.code}`}
+                    className="flex items-baseline justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-base font-medium text-ink">
+                        <span className="font-display text-navy">
+                          {row.code}
+                        </span>
+                        <span className="text-muted"> · </span>
+                        {row.label}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {row.birthYears}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm text-muted">{row.ageRange}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface p-1.5">
-            {(
-              [
-                ["Masculin", labels.genderMasculin],
-                ["Féminin", labels.genderFeminin],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setGender(id)}
-                className={`inline-flex h-11 items-center justify-center rounded-xl text-sm font-medium ${
-                  gender === id ? "bg-navy-soft text-white" : "text-ink"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-medium text-ink">
+              {labels.sectionWeight}
+            </h3>
+            {weightRows.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+                {labels.weightEmpty}
+              </p>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-muted">
+                    {labels.weightAgeLabel}
+                  </span>
+                  <select
+                    className={selectClassName}
+                    value={ageGroup}
+                    onChange={(event) => setAgeGroup(event.target.value)}
+                  >
+                    {weightRows.map((row) => (
+                      <option key={row.ageGroup} value={row.ageGroup}>
+                        {row.ageGroup}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-          {tab === "age" ? (
-            <AgeList rows={ageRows} />
-          ) : (
-            <WeightPanel
-              ageGroups={weightRows.map((row) => row.ageGroup)}
-              selectedAgeGroup={ageGroup}
-              onSelectAgeGroup={setAgeGroup}
-              weights={selectedWeights}
-              highlightedWeight={highlightedWeight}
-            />
-          )}
+                {selectedWeights.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+                    {labels.weightEmpty}
+                  </p>
+                ) : (
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {selectedWeights.map((kg) => {
+                      const chip = formatWeightChip(kg);
+                      const isMine =
+                        highlightedWeight != null &&
+                        normalizeWeightKey(chip) ===
+                          normalizeWeightKey(highlightedWeight);
+                      return (
+                        <li
+                          key={kg}
+                          className={`inline-flex h-12 items-center justify-center rounded-xl border font-display text-base ${
+                            isMine
+                              ? "border-navy bg-navy text-white"
+                              : "border-border bg-surface text-ink"
+                          }`}
+                        >
+                          {chip}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
         </>
       )}
     </section>
-  );
-}
-
-function AgeList({ rows }: { rows: Data["age"] }) {
-  if (rows.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
-        {labels.ageEmpty}
-      </p>
-    );
-  }
-
-  return (
-    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-      {rows.map((row) => (
-        <li key={`${row.gender}-${row.code}`} className="flex gap-3 px-4 py-3">
-          <span className="inline-flex h-11 min-w-14 shrink-0 items-center justify-center rounded-xl bg-navy px-2 font-display text-sm uppercase tracking-wide text-white">
-            {row.code}
-          </span>
-          <div className="min-w-0">
-            <p className="text-base font-medium text-ink">{row.label}</p>
-            <p className="mt-0.5 text-sm text-muted">{row.ageRange}</p>
-            <p className="mt-0.5 text-xs text-muted">{row.birthYears}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function WeightPanel({
-  ageGroups,
-  selectedAgeGroup,
-  onSelectAgeGroup,
-  weights,
-  highlightedWeight,
-}: {
-  ageGroups: string[];
-  selectedAgeGroup: string;
-  onSelectAgeGroup: (value: string) => void;
-  weights: string[];
-  highlightedWeight: string | null;
-}) {
-  if (ageGroups.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
-        {labels.weightEmpty}
-      </p>
-    );
-  }
-
-  const highlightKey = normalizeWeightKey(highlightedWeight);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="mb-2 text-xs font-medium text-muted">
-          {labels.weightAgeLabel}
-        </p>
-        <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {ageGroups.map((group) => {
-            const active = group === selectedAgeGroup;
-            return (
-              <button
-                key={group}
-                type="button"
-                onClick={() => onSelectAgeGroup(group)}
-                className={`inline-flex h-11 shrink-0 items-center rounded-xl px-3 text-base font-medium ${
-                  active
-                    ? "bg-navy text-white"
-                    : "border border-border bg-surface text-ink"
-                }`}
-              >
-                {group}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {weights.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
-          {labels.weightEmpty}
-        </p>
-      ) : (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {weights.map((kg) => {
-            const chip = formatWeightChip(kg);
-            const isMine = highlightKey != null && normalizeWeightKey(chip) === highlightKey;
-            return (
-              <li
-                key={kg}
-                className={`inline-flex h-12 items-center justify-center rounded-xl border font-display text-base ${
-                  isMine
-                    ? "border-navy bg-navy text-white"
-                    : "border-border bg-surface text-ink"
-                }`}
-              >
-                {chip}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
   );
 }
 

@@ -11,6 +11,10 @@ import {
   parseFfhmCompetitions,
   type FfhmCompetition,
 } from "@/lib/ffhm/parse-competitions";
+import {
+  buildMinimaSnapshot,
+  type FfhmMinimaSnapshot,
+} from "@/lib/ffhm/parse-minima";
 
 export type FfhmFetchMeta = {
   ok: boolean;
@@ -79,6 +83,41 @@ export async function fetchFfhmCategories(): Promise<{
   } catch (error) {
     return {
       categories: { season: null, age: [], weight: [] },
+      meta: {
+        ok: false,
+        source: "fallback",
+        fetchedAt,
+        error: error instanceof Error ? error.message : "Erreur FFHM",
+      },
+    };
+  }
+}
+
+export async function fetchFfhmMinima(): Promise<{
+  minima: FfhmMinimaSnapshot;
+  meta: FfhmFetchMeta;
+}> {
+  const fetchedAt = new Date().toISOString();
+  try {
+    const [masculin, feminin, masculinMasters, femininMasters] =
+      await Promise.all([
+        fetchFfhmHtml(FFHM_URLS.minimaMasculin),
+        fetchFfhmHtml(FFHM_URLS.minimaFeminin),
+        fetchFfhmHtml(FFHM_URLS.minimaMasculinMasters),
+        fetchFfhmHtml(FFHM_URLS.minimaFemininMasters),
+      ]);
+    return {
+      minima: buildMinimaSnapshot([
+        { html: masculin, gender: "Masculin", masters: false },
+        { html: feminin, gender: "Féminin", masters: false },
+        { html: masculinMasters, gender: "Masculin", masters: true },
+        { html: femininMasters, gender: "Féminin", masters: true },
+      ]),
+      meta: { ok: true, source: "live", fetchedAt },
+    };
+  } catch (error) {
+    return {
+      minima: { season: null, rows: [], ageGroups: [], levels: [] },
       meta: {
         ok: false,
         source: "fallback",

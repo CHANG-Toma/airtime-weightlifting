@@ -53,13 +53,28 @@ export function estimateDistanceKm(location: string): number | null {
   return 40;
 }
 
-function locationFromName(name: string): string {
+const LOCATION_NOISE =
+  /^(hommes?|femmes?|féminines?|feminines?|mixte|n\s*2|nat\s*[12]|top\s*9)\s+/i;
+
+/** Ville / club hôte depuis le libellé Scoresheet. */
+export function locationFromName(name: string): string {
   const parts = name
     .split(" - ")
     .map((part) => part.trim())
     .filter(Boolean);
-  if (parts.length >= 3) return parts[2]!;
-  return "Île-de-France";
+  if (parts.length < 3) return "Île-de-France";
+
+  let location = parts[2]!;
+  location = location.replace(LOCATION_NOISE, "").trim();
+
+  // "Cachan N2 Féminines BHC Rouen…" → Cachan
+  const cut = location.search(
+    /\s+(N2|NAT|TOP|REG|1E|1er|Plateau|Hommes|Femmes|Féminines)\b/i,
+  );
+  if (cut > 0) location = location.slice(0, cut).trim();
+
+  if (!location || location.length > 42) return "Île-de-France";
+  return location;
 }
 
 function isoFromOrder(order: string): string | null {

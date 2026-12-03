@@ -33,7 +33,7 @@ function NavIcon({ kind }: { kind: string }) {
           <path d="M4 18V9l4 3 4-7 4 5 4-3v11H4Z" />
         </svg>
       );
-    case "palmares":
+    case "competitions":
       return (
         <svg {...common}>
           <path d="M8 4.5h8v3.5a4 4 0 0 1-8 0V4.5Z" />
@@ -55,7 +55,7 @@ function NavIcon({ kind }: { kind: string }) {
 const iconByHref: Record<string, string> = {
   "/dashboard/adherent": "session",
   "/dashboard/adherent/max": "max",
-  "/dashboard/adherent/palmares": "palmares",
+  "/dashboard/adherent/competitions": "competitions",
   "/dashboard/adherent/ffhm": "ffhm",
 };
 

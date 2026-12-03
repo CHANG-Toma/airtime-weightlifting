@@ -79,7 +79,11 @@ export function parseWeightCategories(html: string): FfhmWeightCategoryRow[] {
     )) {
       const row = rowMatch[1] ?? "";
       const ageGroup = decodeHtml(
-        (row.match(/<th[^>]*>\s*([^<]+)/i)?.[1] ?? "").trim(),
+        (
+          row.match(/<font[^>]*>\s*([^<]+)/i)?.[1] ??
+          row.match(/<th[^>]*>\s*([^<]+)/i)?.[1] ??
+          ""
+        ).trim(),
       );
       if (!ageGroup) continue;
       const categories = [...row.matchAll(/<td>\s*([^<]*?)\s*<\/td>/gi)]
