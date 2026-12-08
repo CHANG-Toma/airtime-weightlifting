@@ -145,7 +145,14 @@ export function CoachCompetitions({ data }: { data: Data }) {
   const [tab, setTab] = useState<Tab>("upcoming");
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-5 animate-rise">
+      <div>
+        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
+          {copy.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{copy.support}</p>
+      </div>
+
       <CompetitionCreateForm />
 
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-surface p-1.5">

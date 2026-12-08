@@ -1,7 +1,6 @@
 import { CoachHealth } from "@/components/dashboard/CoachHealth";
-import { CoachShell } from "@/components/dashboard/CoachShell";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { requireCoachSession, roleLabel } from "@/lib/auth/coach";
+import { requireCoachSession } from "@/lib/auth/coach";
 import { getCoachHealth } from "@/lib/data/dashboard";
 
 export const instant = false;
@@ -12,17 +11,20 @@ export const metadata = {
 };
 
 export default async function CoachHealthPage() {
-  const session = await requireCoachSession();
+  await requireCoachSession();
   const rows = await getCoachHealth();
 
   return (
-    <CoachShell
-      title={dashboardCopy.healthPage.title}
-      support={dashboardCopy.healthPage.support}
-      userName={session.name}
-      roleLabel={roleLabel(session.role)}
-    >
+    <div className="flex flex-col gap-4 animate-rise">
+      <div>
+        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
+          {dashboardCopy.healthPage.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {dashboardCopy.healthPage.support}
+        </p>
+      </div>
       <CoachHealth rows={rows} />
-    </CoachShell>
+    </div>
   );
 }

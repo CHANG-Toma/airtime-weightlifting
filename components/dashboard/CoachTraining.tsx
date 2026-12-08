@@ -156,9 +156,15 @@ export function CoachTraining({
   }, [createOpen]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="flex flex-col gap-4 animate-rise">
+      <div>
+        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
+          {copy.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{copy.support}</p>
+      </div>
+
       <section className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_18px_50px_-36px_rgba(26,43,74,0.45)]">
-        {/* Bandeau semaine — style Strivee */}
         <div className="border-b border-border px-3 pt-3 pb-3 sm:px-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <button

@@ -1,52 +1,55 @@
 import Link from "next/link";
-import { CoachShell } from "@/components/dashboard/CoachShell";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatDate, formatKg } from "@/components/dashboard/format";
-import { requireCoachSession, roleLabel } from "@/lib/auth/coach";
+import { requireCoachSession } from "@/lib/auth/coach";
 import { getGroupBoard } from "@/lib/data/dashboard";
 
 export const instant = false;
 
 export const metadata = {
-  title: dashboardCopy.nav.group,
+  title: dashboardCopy.groupPage.title,
   robots: { index: false, follow: false },
 };
 
 export default async function GroupBoardPage() {
-  const session = await requireCoachSession();
+  await requireCoachSession();
   const group = await getGroupBoard();
+  const copy = dashboardCopy.groupPage;
+  const overview = dashboardCopy.overview;
 
   return (
-    <CoachShell
-      title={dashboardCopy.nav.group}
-      support="US-04: records, présence et poids de corps pour préparer la séance."
-      userName={session.name}
-      roleLabel={roleLabel(session.role)}
-    >
-      <div className="overflow-x-auto border border-border">
+    <div className="flex flex-col gap-4 animate-rise">
+      <div>
+        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
+          {copy.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{copy.support}</p>
+      </div>
+
+      <div className="-mx-4 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
           <thead className="bg-surface">
-            <tr className="border-b border-border">
+            <tr className="border-y border-border">
               <th className="px-3 py-3 font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tableAthlete}
+                {overview.tableAthlete}
               </th>
               <th className="px-2 py-3 font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tableCategory}
+                {overview.tableCategory}
               </th>
               <th className="px-2 py-3 text-right font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tableBodyWeight}
+                {overview.tableBodyWeight}
               </th>
               <th className="px-2 py-3 text-right font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tableSnatch}
+                {overview.tableSnatch}
               </th>
               <th className="px-2 py-3 text-right font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tableCleanJerk}
+                {overview.tableCleanJerk}
               </th>
               <th className="px-2 py-3 text-right font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tableTotal}
+                {overview.tableTotal}
               </th>
               <th className="px-3 py-3 text-right font-display text-[0.7rem] uppercase tracking-[0.1em] text-muted">
-                {dashboardCopy.overview.tablePresence}
+                {overview.tablePresence}
               </th>
             </tr>
           </thead>
@@ -65,7 +68,7 @@ export default async function GroupBoardPage() {
                   </Link>
                   {athlete.isMinor ? (
                     <span className="mt-0.5 block text-xs text-muted">
-                      {dashboardCopy.overview.minor}
+                      {overview.minor}
                     </span>
                   ) : null}
                 </td>
@@ -86,8 +89,8 @@ export default async function GroupBoardPage() {
                 </td>
                 <td className="px-3 py-2.5 text-right text-muted">
                   {athlete.activeThisWeek
-                    ? dashboardCopy.overview.present
-                    : dashboardCopy.overview.absent}
+                    ? overview.present
+                    : overview.absent}
                   {athlete.lastSessionAt
                     ? ` / ${formatDate(athlete.lastSessionAt)}`
                     : ""}
@@ -97,6 +100,6 @@ export default async function GroupBoardPage() {
           </tbody>
         </table>
       </div>
-    </CoachShell>
+    </div>
   );
 }
