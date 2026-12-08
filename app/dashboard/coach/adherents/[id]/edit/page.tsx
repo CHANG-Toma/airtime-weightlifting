@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { Role } from "@prisma/client";
 import { AthleteForm } from "@/components/dashboard/AthleteForm";
-import { CoachShell } from "@/components/dashboard/CoachShell";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { requireCoachSession, roleLabel } from "@/lib/auth/coach";
+import { requireCoachSession } from "@/lib/auth/coach";
 import { prisma } from "@/lib/db";
 
 export const instant = false;
@@ -18,7 +17,7 @@ type PageProps = {
 };
 
 export default async function EditAthletePage({ params }: PageProps) {
-  const session = await requireCoachSession();
+  await requireCoachSession();
   const { id } = await params;
 
   const athlete = await prisma.user.findFirst({
@@ -28,12 +27,15 @@ export default async function EditAthletePage({ params }: PageProps) {
   if (!athlete) notFound();
 
   return (
-    <CoachShell
-      title={dashboardCopy.athleteForm.editTitle}
-      support={dashboardCopy.athleteForm.editSupport}
-      userName={session.name}
-      roleLabel={roleLabel(session.role)}
-    >
+    <div className="flex flex-col gap-4 animate-rise">
+      <div>
+        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
+          {dashboardCopy.athleteForm.editTitle}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {dashboardCopy.athleteForm.editSupport}
+        </p>
+      </div>
       <AthleteForm
         mode="edit"
         initial={{
@@ -51,6 +53,6 @@ export default async function EditAthletePage({ params }: PageProps) {
           bodyWeightKg: athlete.profile?.bodyWeightKg,
         }}
       />
-    </CoachShell>
+    </div>
   );
 }

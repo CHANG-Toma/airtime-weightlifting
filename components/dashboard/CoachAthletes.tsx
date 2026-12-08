@@ -30,7 +30,14 @@ export function CoachAthletes({ athletes }: { athletes: Data }) {
   }, [athletes, query]);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="flex flex-col gap-4 animate-rise">
+      <div>
+        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
+          {copy.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{copy.support}</p>
+      </div>
+
       <div className="flex flex-col gap-3">
         <div className="relative">
           <label className="block">
