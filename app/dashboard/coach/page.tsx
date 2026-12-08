@@ -1,7 +1,7 @@
 import { CoachOverview } from "@/components/dashboard/CoachOverview";
-import { CoachShell } from "@/components/dashboard/CoachShell";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { requireCoachSession, roleLabel } from "@/lib/auth/coach";
+import { requireCoachSession } from "@/lib/auth/coach";
+import { getCoachOverview } from "@/lib/data/dashboard";
 
 export const instant = false;
 
@@ -12,14 +12,7 @@ export const metadata = {
 
 export default async function CoachDashboardPage() {
   const session = await requireCoachSession();
+  const data = await getCoachOverview();
 
-  return (
-    <CoachShell
-      title={dashboardCopy.overview.title}
-      userName={session.name}
-      roleLabel={roleLabel(session.role)}
-    >
-      <CoachOverview userName={session.name} />
-    </CoachShell>
-  );
+  return <CoachOverview data={data} userName={session.name} />;
 }
