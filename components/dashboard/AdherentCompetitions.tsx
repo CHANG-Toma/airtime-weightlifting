@@ -1,15 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { dashboardCopy } from "@/components/dashboard/copy";
-import { formatDate } from "@/components/dashboard/format";
+import { formatDate, formatKg } from "@/components/dashboard/format";
 import { ExternalLink } from "@/components/ui/ExternalLink";
+import {
+  groupMeetsByDate,
+  parseMeetLabel,
+} from "@/lib/competitions/meet-label";
 import type { getAdherentCompetitions } from "@/lib/data/adherent-competitions";
 
 type Data = Awaited<ReturnType<typeof getAdherentCompetitions>>;
 type ClubEntry = Data["clubUpcoming"][number];
 type IdfMeet = Data["idf"][number];
 type Tab = "club" | "results" | "idf";
+
+type DetailSelection =
+  | { kind: "club"; entry: ClubEntry; showResult: boolean }
+  | { kind: "idf"; meet: IdfMeet };
 
 function daysUntil(date: Date) {
   const start = new Date();
@@ -19,49 +28,390 @@ function daysUntil(date: Date) {
   return Math.round((target.getTime() - start.getTime()) / 86_400_000);
 }
 
-/** Affiche le dernier segment utile du libellé Scoresheet. */
-function shortMeetName(name: string) {
-  const parts = name
-    .split(" - ")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length <= 1) return name;
-  const last = parts[parts.length - 1] ?? name;
-  const before = parts[parts.length - 2];
-  if (/^plateau/i.test(last) && before) return `${before} / ${last}`;
-  if (parts.length >= 3) return parts.slice(2).join(" / ");
-  return last;
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
-function groupIdfByDate(meets: IdfMeet[]) {
-  const groups = new Map<string, IdfMeet[]>();
-  for (const meet of meets) {
-    const list = groups.get(meet.date) ?? [];
-    list.push(meet);
-    groups.set(meet.date, list);
+function ChevronIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5 text-muted"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M9 6l6 6-6 6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function statusLabel(status: ClubEntry["status"]) {
+  const copy = dashboardCopy.adherent;
+  if (status === "REGISTERED") return copy.competitionsStatusRegistered;
+  if (status === "COMPLETED") return copy.competitionsStatusCompleted;
+  return copy.competitionsStatusDraft;
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[7.5rem_1fr] items-baseline gap-3 py-2.5">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="text-sm font-medium text-ink">{value}</p>
+    </div>
+  );
+}
+
+function MetaChip({ children }: { children: string }) {
+  return (
+    <span className="inline-flex h-8 items-center rounded-lg bg-background px-2.5 text-xs font-medium text-ink">
+      {children}
+    </span>
+  );
+}
+
+function AttemptCell({
+  weight,
+  ok,
+}: {
+  weight: number | null;
+  ok: boolean | null;
+}) {
+  const copy = dashboardCopy.adherent;
+  const verdict =
+    ok === true
+      ? copy.competitionsAttemptOk
+      : ok === false
+        ? copy.competitionsAttemptFail
+        : copy.competitionsAttemptPending;
+
+  return (
+    <div
+      className={`rounded-xl px-2 py-2 text-center ${
+        ok === true
+          ? "bg-navy/10 text-navy"
+          : ok === false
+            ? "bg-red-50 text-red-700"
+            : "bg-background text-muted"
+      }`}
+    >
+      <p className="font-display text-lg tabular-nums">
+        {weight != null ? weight : "-"}
+      </p>
+      <p className="mt-0.5 text-xs font-medium uppercase tracking-wide">
+        {verdict}
+      </p>
+    </div>
+  );
+}
+
+function AttemptsBlock({ entry }: { entry: ClubEntry }) {
+  const copy = dashboardCopy.adherent;
+  const snatch = [entry.snatch1, entry.snatch2, entry.snatch3];
+  const cleanJerk = [entry.cleanJerk1, entry.cleanJerk2, entry.cleanJerk3];
+  const snatchOk = [entry.snatch1Ok, entry.snatch2Ok, entry.snatch3Ok];
+  const cleanJerkOk = [
+    entry.cleanJerk1Ok,
+    entry.cleanJerk2Ok,
+    entry.cleanJerk3Ok,
+  ];
+  const hasAny = [...snatch, ...cleanJerk].some((value) => value != null);
+
+  if (!hasAny) {
+    return (
+      <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-sm text-muted">
+        {copy.competitionsNoAttempts}
+      </p>
+    );
   }
-  return [...groups.entries()].map(([date, items]) => ({ date, items }));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="mb-2 text-sm font-medium text-ink">
+          {copy.competitionsSnatch}
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {snatch.map((weight, index) => (
+            <AttemptCell
+              key={`snatch-${index}`}
+              weight={weight}
+              ok={snatchOk[index] ?? null}
+            />
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-medium text-ink">
+          {copy.competitionsCleanJerk}
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {cleanJerk.map((weight, index) => (
+            <AttemptCell
+              key={`cj-${index}`}
+              weight={weight}
+              ok={cleanJerkOk[index] ?? null}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CompetitionDetailOverlay({
+  selection,
+  onClose,
+}: {
+  selection: DetailSelection;
+  onClose: () => void;
+}) {
+  const copy = dashboardCopy.adherent;
+  const titleId = useId();
+  const [mounted, setMounted] = useState(false);
+  const meetLabel =
+    selection.kind === "idf" ? parseMeetLabel(selection.meet.name) : null;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const title =
+    selection.kind === "club"
+      ? selection.entry.name
+      : (meetLabel?.event ?? selection.meet.name);
+
+  const support =
+    selection.kind === "club"
+      ? [
+          selection.entry.location,
+          selection.entry.category,
+          !selection.showResult
+            ? copy.competitionsDays(daysUntil(selection.entry.date))
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" / ")
+      : [meetLabel?.host, meetLabel?.plateau].filter(Boolean).join(" / ");
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
+      <button
+        type="button"
+        aria-label={copy.competitionsDetailClose}
+        className="absolute inset-0 bg-ink/45"
+        onClick={onClose}
+      />
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative z-10 flex max-h-[min(92dvh,40rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-border bg-surface shadow-xl sm:rounded-3xl"
+      >
+        <header className="shrink-0 px-5 pb-3 pt-4 sm:px-6 sm:pt-5">
+          <div className="mb-3 flex justify-center sm:hidden">
+            <span
+              className="h-1 w-10 rounded-full bg-border"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h2
+                id={titleId}
+                className="font-display text-2xl leading-tight tracking-tight text-ink"
+              >
+                {title}
+              </h2>
+              {support ? (
+                <p className="mt-1 text-sm text-muted">{support}</p>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={copy.competitionsDetailClose}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-ink"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6">
+          {selection.kind === "club" ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2">
+                <MetaChip>{formatDate(selection.entry.date)}</MetaChip>
+                <MetaChip>{statusLabel(selection.entry.status)}</MetaChip>
+                {selection.entry.declaredTotal != null ? (
+                  <MetaChip>
+                    {copy.competitionsDeclared}{" "}
+                    {formatKg(selection.entry.declaredTotal)}
+                  </MetaChip>
+                ) : null}
+                {selection.showResult &&
+                selection.entry.resultTotal != null ? (
+                  <MetaChip>
+                    {copy.competitionsResult}{" "}
+                    {formatKg(selection.entry.resultTotal)}
+                  </MetaChip>
+                ) : null}
+              </div>
+
+              {selection.entry.entryDeadline != null ||
+              selection.entry.present != null ? (
+                <div className="rounded-2xl border border-border bg-background px-4 py-1">
+                  {selection.entry.entryDeadline ? (
+                    <DetailRow
+                      label={copy.competitionsDeadline}
+                      value={formatDate(selection.entry.entryDeadline)}
+                    />
+                  ) : null}
+                  {selection.entry.present != null ? (
+                    <DetailRow
+                      label={copy.competitionsPresence}
+                      value={
+                        selection.entry.present
+                          ? copy.competitionsPresent
+                          : copy.competitionsAbsent
+                      }
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+
+              {selection.showResult ? (
+                <section>
+                  <p className="mb-3 text-sm font-medium text-ink">
+                    {copy.competitionsAttempts}
+                  </p>
+                  <AttemptsBlock entry={selection.entry} />
+                </section>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2">
+                <MetaChip>
+                  {formatDate(new Date(`${selection.meet.date}T12:00:00`))}
+                </MetaChip>
+                {selection.meet.distanceKm != null ? (
+                  <MetaChip>
+                    {copy.competitionsDistance(selection.meet.distanceKm)}
+                  </MetaChip>
+                ) : null}
+                {selection.meet.kind ? (
+                  <MetaChip>{selection.meet.kind}</MetaChip>
+                ) : null}
+                {selection.meet.status ? (
+                  <MetaChip>{selection.meet.status}</MetaChip>
+                ) : null}
+              </div>
+
+              <div className="rounded-2xl border border-border bg-background px-4 py-1">
+                {meetLabel?.host ? (
+                  <DetailRow
+                    label={copy.competitionsHost}
+                    value={meetLabel.host}
+                  />
+                ) : selection.meet.location ? (
+                  <DetailRow
+                    label={copy.competitionsHost}
+                    value={selection.meet.location}
+                  />
+                ) : null}
+                {meetLabel?.plateau ? (
+                  <DetailRow
+                    label={copy.competitionsPlateau}
+                    value={meetLabel.plateau}
+                  />
+                ) : null}
+              </div>
+
+              {selection.meet.url ? (
+                <ExternalLink
+                  href={selection.meet.url}
+                  className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-navy text-sm font-medium text-white"
+                >
+                  {copy.competitionsOpenFfhm}
+                </ExternalLink>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
 function ClubCard({
   entry,
   showResult,
+  onOpen,
 }: {
   entry: ClubEntry;
   showResult: boolean;
+  onOpen: () => void;
 }) {
   const copy = dashboardCopy.adherent;
   const total = showResult ? entry.resultTotal : entry.declaredTotal;
 
   return (
-    <li className="rounded-2xl border border-border bg-surface px-4 py-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${copy.competitionsDetailOpen} : ${entry.name}`}
+        className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left transition active:bg-background"
+      >
+        <div className="min-w-0 flex-1">
           <p className="text-base font-medium text-ink">{entry.name}</p>
           <p className="mt-1 text-sm text-muted">
-            {formatDate(entry.date)}
-            {entry.location ? ` / ${entry.location}` : ""}
-            {entry.category ? ` / ${entry.category}` : ""}
+            {[
+              formatDate(entry.date),
+              entry.location,
+              entry.category,
+            ]
+              .filter(Boolean)
+              .join(" / ")}
           </p>
         </div>
         {total != null ? (
@@ -74,23 +424,31 @@ function ClubCard({
             {copy.competitionsDays(daysUntil(entry.date))}
           </p>
         ) : null}
-      </div>
+        <ChevronIcon />
+      </button>
     </li>
   );
 }
 
-function IdfCard({ meet }: { meet: IdfMeet }) {
+function IdfCard({ meet, onOpen }: { meet: IdfMeet; onOpen: () => void }) {
   const copy = dashboardCopy.adherent;
+  const label = parseMeetLabel(meet.name);
 
   return (
-    <li className="rounded-2xl border border-border bg-surface px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${copy.competitionsDetailOpen} : ${label.event}`}
+        className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left transition active:bg-background"
+      >
+        <div className="min-w-0 flex-1">
           <p className="truncate text-base font-medium text-ink">
-            {shortMeetName(meet.name)}
+            {label.event}
           </p>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 truncate text-xs text-muted">
             {[
+              label.listLabel,
               meet.distanceKm != null
                 ? copy.competitionsDistance(meet.distanceKm)
                 : null,
@@ -100,15 +458,8 @@ function IdfCard({ meet }: { meet: IdfMeet }) {
               .join(" / ")}
           </p>
         </div>
-        {meet.url ? (
-          <ExternalLink
-            href={meet.url}
-            className="inline-flex h-11 shrink-0 items-center px-2 text-sm font-medium text-navy underline-offset-2 hover:underline"
-          >
-            {copy.competitionsOpenFfhm}
-          </ExternalLink>
-        ) : null}
-      </div>
+        <ChevronIcon />
+      </button>
     </li>
   );
 }
@@ -124,6 +475,7 @@ export function AdherentCompetitions({ data }: { data: Data }) {
   const [clubFilter, setClubFilter] = useState<string | null>(
     () => data.clubs[0]?.name ?? null,
   );
+  const [detail, setDetail] = useState<DetailSelection | null>(null);
 
   const filteredIdf = useMemo(() => {
     if (!clubFilter) return data.idf;
@@ -131,7 +483,7 @@ export function AdherentCompetitions({ data }: { data: Data }) {
   }, [clubFilter, data.idf]);
 
   const idfGroups = useMemo(
-    () => groupIdfByDate(filteredIdf),
+    () => groupMeetsByDate(filteredIdf),
     [filteredIdf],
   );
 
@@ -199,34 +551,63 @@ export function AdherentCompetitions({ data }: { data: Data }) {
           ) : (
             <>
               {next ? (
-                <div className="rounded-2xl border border-border bg-surface px-5 py-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 font-display text-xl uppercase tracking-tight text-ink">
-                      {next.name}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDetail({
+                      kind: "club",
+                      entry: next,
+                      showResult: false,
+                    })
+                  }
+                  aria-label={`${copy.competitionsDetailOpen} : ${next.name}`}
+                  className="flex w-full items-start gap-3 rounded-2xl border border-border bg-surface px-5 py-5 text-left transition active:bg-background"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 font-display text-xl tracking-tight text-ink">
+                        {next.name}
+                      </p>
+                      <p className="shrink-0 rounded-xl bg-navy px-2.5 py-1.5 font-display text-xs uppercase tracking-tight text-white">
+                        {copy.competitionsDays(daysUntil(next.date))}
+                      </p>
+                    </div>
+                    <p className="mt-2 text-sm text-muted">
+                      {[
+                        formatDate(next.date),
+                        next.location,
+                        next.category,
+                      ]
+                        .filter(Boolean)
+                        .join(" / ")}
                     </p>
-                    <p className="shrink-0 rounded-xl bg-navy px-2.5 py-1.5 font-display text-xs uppercase tracking-tight text-white">
-                      {copy.competitionsDays(daysUntil(next.date))}
-                    </p>
+                    {next.declaredTotal != null ? (
+                      <p className="mt-4 font-display text-4xl tabular-nums tracking-tight text-navy">
+                        {next.declaredTotal}
+                        <span className="ml-2 text-sm font-sans font-medium text-muted">
+                          {copy.kg}
+                        </span>
+                      </p>
+                    ) : null}
                   </div>
-                  <p className="mt-2 text-sm text-muted">
-                    {formatDate(next.date)}
-                    {next.location ? ` / ${next.location}` : ""}
-                    {next.category ? ` / ${next.category}` : ""}
-                  </p>
-                  {next.declaredTotal != null ? (
-                    <p className="mt-4 font-display text-4xl tabular-nums tracking-tight text-navy">
-                      {next.declaredTotal}
-                      <span className="ml-2 text-sm font-sans font-medium text-muted">
-                        {copy.kg}
-                      </span>
-                    </p>
-                  ) : null}
-                </div>
+                  <ChevronIcon />
+                </button>
               ) : null}
               {restUpcoming.length > 0 ? (
                 <ul className="space-y-2">
                   {restUpcoming.map((entry) => (
-                    <ClubCard key={entry.id} entry={entry} showResult={false} />
+                    <ClubCard
+                      key={entry.id}
+                      entry={entry}
+                      showResult={false}
+                      onOpen={() =>
+                        setDetail({
+                          kind: "club",
+                          entry,
+                          showResult: false,
+                        })
+                      }
+                    />
                   ))}
                 </ul>
               ) : null}
@@ -244,7 +625,18 @@ export function AdherentCompetitions({ data }: { data: Data }) {
           ) : (
             <ul className="space-y-2">
               {data.clubPast.map((entry) => (
-                <ClubCard key={entry.id} entry={entry} showResult />
+                <ClubCard
+                  key={entry.id}
+                  entry={entry}
+                  showResult
+                  onOpen={() =>
+                    setDetail({
+                      kind: "club",
+                      entry,
+                      showResult: true,
+                    })
+                  }
+                />
               ))}
             </ul>
           )}
@@ -322,7 +714,11 @@ export function AdherentCompetitions({ data }: { data: Data }) {
                   </p>
                   <ul className="space-y-2">
                     {group.items.map((meet) => (
-                      <IdfCard key={meet.externalKey} meet={meet} />
+                      <IdfCard
+                        key={meet.externalKey}
+                        meet={meet}
+                        onOpen={() => setDetail({ kind: "idf", meet })}
+                      />
                     ))}
                   </ul>
                 </div>
@@ -330,6 +726,13 @@ export function AdherentCompetitions({ data }: { data: Data }) {
             </div>
           )}
         </section>
+      ) : null}
+
+      {detail ? (
+        <CompetitionDetailOverlay
+          selection={detail}
+          onClose={() => setDetail(null)}
+        />
       ) : null}
     </div>
   );

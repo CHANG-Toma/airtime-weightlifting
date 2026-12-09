@@ -1,49 +1,8 @@
-import { getNearbyCompetitionsCatalog } from "@/lib/data/nearby-competitions";
+import {
+  buildNearbyClubFilters,
+  getNearbyCompetitionsCatalog,
+} from "@/lib/data/nearby-competitions";
 import { prisma } from "@/lib/db";
-
-function isLocalClubHost(name: string) {
-  if (!name || name === "Île-de-France") return false;
-  if (/\([a-z]{2,3}\)\s*$/i.test(name)) return false;
-  if (/championnats?/i.test(name)) return false;
-  return true;
-}
-
-function buildClubFilters(
-  meets: Array<{ location: string; distanceKm: number | null }>,
-) {
-  const byClub = new Map<
-    string,
-    { name: string; count: number; distanceKm: number | null }
-  >();
-
-  for (const meet of meets) {
-    const name = meet.location.trim();
-    if (!isLocalClubHost(name)) continue;
-    const current = byClub.get(name);
-    if (!current) {
-      byClub.set(name, {
-        name,
-        count: 1,
-        distanceKm: meet.distanceKm,
-      });
-      continue;
-    }
-    current.count += 1;
-    if (
-      meet.distanceKm != null &&
-      (current.distanceKm == null || meet.distanceKm < current.distanceKm)
-    ) {
-      current.distanceKm = meet.distanceKm;
-    }
-  }
-
-  return [...byClub.values()].sort((a, b) => {
-    const da = a.distanceKm ?? 999;
-    const db = b.distanceKm ?? 999;
-    if (da !== db) return da - db;
-    return a.name.localeCompare(b.name, "fr");
-  });
-}
 
 export async function getAdherentCompetitions(userId: string) {
   const today = new Date();
@@ -63,10 +22,24 @@ export async function getAdherentCompetitions(userId: string) {
     name: entry.competition.name,
     date: entry.competition.date,
     location: entry.competition.location,
+    entryDeadline: entry.competition.entryDeadline,
     category: entry.category,
     declaredTotal: entry.declaredTotal,
     resultTotal: entry.resultTotal,
     status: entry.status,
+    present: entry.present,
+    snatch1: entry.snatch1,
+    snatch2: entry.snatch2,
+    snatch3: entry.snatch3,
+    cleanJerk1: entry.cleanJerk1,
+    cleanJerk2: entry.cleanJerk2,
+    cleanJerk3: entry.cleanJerk3,
+    snatch1Ok: entry.snatch1Ok,
+    snatch2Ok: entry.snatch2Ok,
+    snatch3Ok: entry.snatch3Ok,
+    cleanJerk1Ok: entry.cleanJerk1Ok,
+    cleanJerk2Ok: entry.cleanJerk2Ok,
+    cleanJerk3Ok: entry.cleanJerk3Ok,
   }));
 
   const clubUpcoming = mapped
@@ -81,7 +54,7 @@ export async function getAdherentCompetitions(userId: string) {
     (meet) => meet.timing === "recent",
   );
   const idf = idfUpcoming.length > 0 ? idfUpcoming : idfRecent;
-  const clubs = buildClubFilters(idf);
+  const clubs = buildNearbyClubFilters(idf);
 
   return {
     clubUpcoming,

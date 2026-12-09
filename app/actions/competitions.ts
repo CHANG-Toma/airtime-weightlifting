@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Role } from "@prisma/client";
+import { EntryStatus, Role } from "@prisma/client";
 import { getCompetitionEligibilityIssues } from "@/lib/competitions/eligibility";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import {
   parseCompetitionEntryForm,
   parseCompetitionForm,
+  parseNearbyCompetitionEntryForm,
 } from "@/lib/validation/forms";
 
 export type CompetitionActionState = {
@@ -148,6 +149,89 @@ export async function registerCompetitionEntry(
       category: input.category ?? athlete.profile?.weightCategory,
       declaredTotal: input.declaredTotal,
       status: input.status,
+    },
+  });
+
+  revalidatePath("/dashboard/coach/competitions");
+  revalidatePath("/dashboard/coach");
+  revalidatePath(`/dashboard/coach/adherents/${input.userId}`);
+
+  return { ok: true, message: `${athlete.name} inscrit.` };
+}
+
+/** Importe la compétition FFHM si besoin, puis inscrit l'adhérent. */
+export async function registerNearbyCompetitionEntry(
+  _prev: CompetitionActionState | null,
+  formData: FormData,
+): Promise<CompetitionActionState> {
+  await requireStaff();
+
+  let input;
+  try {
+    input = parseNearbyCompetitionEntryForm(formData);
+  } catch {
+    return { ok: false, message: "Vérifie l'athlète et la compétition." };
+  }
+
+  const athlete = await prisma.user.findFirst({
+    where: { id: input.userId, role: Role.ADHERENT },
+    include: { profile: true },
+  });
+  if (!athlete) {
+    return { ok: false, message: "Athlète introuvable." };
+  }
+
+  const issues = getCompetitionEligibilityIssues(
+    athlete.profile,
+    input.date,
+  );
+  if (issues.length > 0) {
+    const labels = {
+      licence: "licence FFHM",
+      health: "attestation santé",
+      membership: "cotisation",
+    };
+    return {
+      ok: false,
+      message: `Inscription bloquée: ${issues.map((i) => labels[i]).join(", ")}.`,
+    };
+  }
+
+  let competition = await prisma.competition.findFirst({
+    where: { name: input.name, date: input.date },
+  });
+
+  if (!competition) {
+    const entryDeadline = new Date(input.date);
+    entryDeadline.setDate(entryDeadline.getDate() - 7);
+    competition = await prisma.competition.create({
+      data: {
+        name: input.name,
+        date: input.date,
+        location: input.location,
+        entryDeadline,
+      },
+    });
+  }
+
+  await prisma.competitionEntry.upsert({
+    where: {
+      competitionId_userId: {
+        competitionId: competition.id,
+        userId: input.userId,
+      },
+    },
+    create: {
+      competitionId: competition.id,
+      userId: input.userId,
+      category: input.category ?? athlete.profile?.weightCategory,
+      declaredTotal: input.declaredTotal,
+      status: EntryStatus.REGISTERED,
+    },
+    update: {
+      category: input.category ?? athlete.profile?.weightCategory,
+      declaredTotal: input.declaredTotal,
+      status: EntryStatus.REGISTERED,
     },
   });
 

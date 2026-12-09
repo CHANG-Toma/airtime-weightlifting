@@ -1,6 +1,9 @@
 import { Exercise, Role } from "@prisma/client";
 import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
-import { getNearbyCompetitionsCatalog } from "@/lib/data/nearby-competitions";
+import {
+  buildNearbyClubFilters,
+  getNearbyCompetitionsCatalog,
+} from "@/lib/data/nearby-competitions";
 import { prisma } from "@/lib/db";
 import {
   endOfDay,
@@ -757,23 +760,38 @@ export async function getCoachCompetitions() {
     orderBy: { name: "asc" },
   });
 
-  const clubKeys = new Set(
-    competitions.map(
-      (competition) =>
-        `${competition.name}|${competition.date.toISOString().slice(0, 10)}`,
-    ),
+  const clubByKey = new Map(
+    competitions.map((competition) => [
+      `${competition.name}|${competition.date.toISOString().slice(0, 10)}`,
+      competition,
+    ] as const),
   );
 
   const nearbyCatalog = await getNearbyCompetitionsCatalog();
-  const nearby = nearbyCatalog.meets.map((meet) => ({
-    ...meet,
-    alreadyImported: clubKeys.has(`${meet.name}|${meet.date}`),
-  }));
+  const idfUpcoming = nearbyCatalog.meets.filter(
+    (meet) => meet.timing === "upcoming",
+  );
+  const idfRecent = nearbyCatalog.meets.filter(
+    (meet) => meet.timing === "recent",
+  );
+  const idfMeets = idfUpcoming.length > 0 ? idfUpcoming : idfRecent;
+  const nearby = idfMeets.map((meet) => {
+    const club = clubByKey.get(`${meet.name}|${meet.date}`);
+    return {
+      ...meet,
+      alreadyImported: club != null,
+      competitionId: club?.id ?? null,
+      registeredUserIds: club?.entries.map((entry) => entry.userId) ?? [],
+    };
+  });
+  const nearbyClubs = buildNearbyClubFilters(nearby);
 
   return {
     upcoming,
     past,
     nearby,
+    nearbyClubs,
+    nearbyShowingRecent: idfUpcoming.length === 0 && idfRecent.length > 0,
     nearbyMeta: {
       source: nearbyCatalog.source,
       fetchedAt: nearbyCatalog.fetchedAt,

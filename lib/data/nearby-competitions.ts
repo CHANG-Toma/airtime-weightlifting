@@ -22,6 +22,54 @@ export type NearbyCompetition = {
   timing: "upcoming" | "recent";
 };
 
+export type NearbyClubFilter = {
+  name: string;
+  count: number;
+  distanceKm: number | null;
+};
+
+function isLocalClubHost(name: string) {
+  if (!name || name === "Île-de-France") return false;
+  if (/\([a-z]{2,3}\)\s*$/i.test(name)) return false;
+  if (/championnats?/i.test(name)) return false;
+  return true;
+}
+
+/** Filtres club hôte pour la liste IDF (adhérent + coach). */
+export function buildNearbyClubFilters(
+  meets: Array<{ location: string; distanceKm: number | null }>,
+): NearbyClubFilter[] {
+  const byClub = new Map<string, NearbyClubFilter>();
+
+  for (const meet of meets) {
+    const name = meet.location.trim();
+    if (!isLocalClubHost(name)) continue;
+    const current = byClub.get(name);
+    if (!current) {
+      byClub.set(name, {
+        name,
+        count: 1,
+        distanceKm: meet.distanceKm,
+      });
+      continue;
+    }
+    current.count += 1;
+    if (
+      meet.distanceKm != null &&
+      (current.distanceKm == null || meet.distanceKm < current.distanceKm)
+    ) {
+      current.distanceKm = meet.distanceKm;
+    }
+  }
+
+  return [...byClub.values()].sort((a, b) => {
+    const da = a.distanceKm ?? 999;
+    const db = b.distanceKm ?? 999;
+    if (da !== db) return da - db;
+    return a.name.localeCompare(b.name, "fr");
+  });
+}
+
 function isoDaysFromNow(days: number) {
   const date = new Date();
   date.setHours(12, 0, 0, 0);
