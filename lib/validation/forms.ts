@@ -4,11 +4,30 @@ import { z } from "zod";
 const exerciseEnum = z.nativeEnum(Exercise);
 const entryStatusEnum = z.nativeEnum(EntryStatus);
 
+/** Parse YYYY-MM-DD en date calendaire locale (évite le décalage UTC). */
+function parseDateOnly(raw: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+  if (!match) {
+    const fallback = new Date(raw);
+    return Number.isNaN(fallback.getTime()) ? null : fallback;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
 function optionalDate(value: FormDataEntryValue | null) {
   if (value == null || String(value).trim() === "") return null;
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return null;
-  return date;
+  return parseDateOnly(String(value));
 }
 
 function requiredDate(value: FormDataEntryValue | null) {
@@ -210,9 +229,37 @@ export function parseAnnouncedBarsForm(formData: FormData) {
   });
 }
 
+/** Clé calendaire YYYY-MM-DD pour champs @db.Date (composantes UTC Prisma). */
 export function toDateInputValue(date: Date | null | undefined) {
   if (!date) return "";
-  return date.toISOString().slice(0, 10);
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** Affichage FR explicite (évite la confusion MM/JJ du navigateur US). */
+export function formatDateFr(date: Date | null | undefined) {
+  if (!date) return "";
+  const local = new Date(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    12,
+    0,
+    0,
+    0,
+  );
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(local);
+}
+
+export function formatDateInputFr(isoDate: string) {
+  const parsed = parseDateOnly(isoDate);
+  return parsed ? formatDateFr(parsed) : "";
 }
 
 export const trainingSlotSchema = z.object({

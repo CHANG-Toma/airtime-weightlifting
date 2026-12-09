@@ -387,6 +387,7 @@ function CompetitionCard({
           </summary>
           <CompetitionRegisterForm
             competitionId={competition.id}
+            competitionDate={competition.date}
             athletes={availableAthletes}
           />
         </details>

@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { useActionState, useState } from "react";
 import {
   createAthlete,
   updateAthlete,
@@ -10,9 +12,13 @@ import { dashboardCopy } from "@/components/dashboard/copy";
 import {
   fieldClass,
   labelClass,
+  secondaryClass,
   submitClass,
 } from "@/components/dashboard/forms";
-import { toDateInputValue } from "@/lib/validation/forms";
+import {
+  formatDateInputFr,
+  toDateInputValue,
+} from "@/lib/validation/forms";
 
 type AthleteFormValues = {
   id?: string;
@@ -25,10 +31,63 @@ type AthleteFormValues = {
   healthAttestationType?: string | null;
   healthAttestationExpiresAt?: Date | null;
   membershipExpiresAt?: Date | null;
+  membershipPaid?: boolean;
   bodyWeightKg?: number | null;
 };
 
 const initialState: AthleteActionState = { ok: false, message: "" };
+
+const athleteFieldClass = `${fieldClass} rounded-xl`;
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
+        {title}
+      </h2>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+function DateField({
+  name,
+  label,
+  defaultValue,
+}: {
+  name: string;
+  label: string;
+  defaultValue: string;
+}) {
+  const copy = dashboardCopy.athleteForm;
+  const [value, setValue] = useState(defaultValue);
+  const fr = formatDateInputFr(value);
+
+  return (
+    <label className="block">
+      <span className={labelClass}>{label}</span>
+      <input
+        name={name}
+        type="date"
+        lang="fr-FR"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        className={athleteFieldClass}
+      />
+      {fr ? (
+        <span className="mt-1 block text-xs text-muted">
+          {copy.dateAsFr} : {fr}
+        </span>
+      ) : null}
+    </label>
+  );
+}
 
 export function AthleteForm({
   mode,
@@ -40,21 +99,29 @@ export function AthleteForm({
   const action = mode === "create" ? createAthlete : updateAthlete;
   const [state, formAction, pending] = useActionState(action, initialState);
   const copy = dashboardCopy.athleteForm;
+  const cancelHref =
+    mode === "edit" && initial?.id
+      ? `/dashboard/coach/adherents/${initial.id}`
+      : "/dashboard/coach/adherents";
 
   return (
-    <form action={formAction} className="border border-border bg-surface p-4 sm:p-5">
+    <form
+      action={formAction}
+      className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-4 sm:p-5"
+    >
       {mode === "edit" && initial?.id ? (
         <input type="hidden" name="userId" value={initial.id} />
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <Section title={copy.sectionIdentity}>
         <label className="block sm:col-span-2">
           <span className={labelClass}>{copy.name}</span>
           <input
             name="name"
             required
+            autoComplete="name"
             defaultValue={initial?.name ?? ""}
-            className={fieldClass}
+            className={athleteFieldClass}
           />
         </label>
 
@@ -64,18 +131,37 @@ export function AthleteForm({
             name="email"
             type="email"
             required
+            autoComplete="email"
+            inputMode="email"
             defaultValue={initial?.email ?? ""}
-            className={fieldClass}
+            className={athleteFieldClass}
           />
         </label>
 
+        <DateField
+          name="birthDate"
+          label={copy.birthDate}
+          defaultValue={toDateInputValue(initial?.birthDate)}
+        />
+
         <label className="block">
-          <span className={labelClass}>{copy.birthDate}</span>
+          <span className={labelClass}>{copy.guardian}</span>
           <input
-            name="birthDate"
-            type="date"
-            defaultValue={toDateInputValue(initial?.birthDate)}
-            className={fieldClass}
+            name="guardianContact"
+            placeholder={copy.guardianHint}
+            defaultValue={initial?.guardianContact ?? ""}
+            className={athleteFieldClass}
+          />
+        </label>
+      </Section>
+
+      <Section title={copy.sectionClub}>
+        <label className="block">
+          <span className={labelClass}>{copy.licence}</span>
+          <input
+            name="ffhmLicence"
+            defaultValue={initial?.ffhmLicence ?? ""}
+            className={athleteFieldClass}
           />
         </label>
 
@@ -85,20 +171,11 @@ export function AthleteForm({
             name="weightCategory"
             placeholder="73kg"
             defaultValue={initial?.weightCategory ?? ""}
-            className={fieldClass}
+            className={athleteFieldClass}
           />
         </label>
 
-        <label className="block">
-          <span className={labelClass}>{copy.licence}</span>
-          <input
-            name="ffhmLicence"
-            defaultValue={initial?.ffhmLicence ?? ""}
-            className={fieldClass}
-          />
-        </label>
-
-        <label className="block">
+        <label className="block sm:col-span-2">
           <span className={labelClass}>{copy.bodyWeight}</span>
           <input
             name="bodyWeightKg"
@@ -107,70 +184,80 @@ export function AthleteForm({
             step="0.1"
             min="20"
             defaultValue={initial?.bodyWeightKg ?? ""}
-            className={fieldClass}
+            className={athleteFieldClass}
           />
         </label>
+      </Section>
 
-        <label className="block sm:col-span-2">
-          <span className={labelClass}>{copy.guardian}</span>
-          <input
-            name="guardianContact"
-            placeholder={copy.guardianHint}
-            defaultValue={initial?.guardianContact ?? ""}
-            className={fieldClass}
-          />
-        </label>
-
+      <Section title={copy.sectionHealth}>
         <label className="block">
           <span className={labelClass}>{copy.healthType}</span>
           <select
             name="healthAttestationType"
             defaultValue={initial?.healthAttestationType ?? "questionnaire"}
-            className={fieldClass}
+            className={athleteFieldClass}
           >
-            <option value="questionnaire">questionnaire</option>
-            <option value="certificat">certificat</option>
+            <option value="questionnaire">
+              {copy.healthTypeQuestionnaire}
+            </option>
+            <option value="certificat">{copy.healthTypeCertificate}</option>
           </select>
         </label>
 
-        <label className="block">
-          <span className={labelClass}>{copy.healthExpires}</span>
+        <DateField
+          name="healthAttestationExpiresAt"
+          label={copy.healthExpires}
+          defaultValue={toDateInputValue(initial?.healthAttestationExpiresAt)}
+        />
+
+        <DateField
+          name="membershipExpiresAt"
+          label={copy.membershipExpires}
+          defaultValue={toDateInputValue(initial?.membershipExpiresAt)}
+        />
+
+        <label className="flex min-h-11 items-center gap-3 self-end rounded-xl border border-border bg-background px-3">
           <input
-            name="healthAttestationExpiresAt"
-            type="date"
-            defaultValue={toDateInputValue(initial?.healthAttestationExpiresAt)}
-            className={fieldClass}
+            type="checkbox"
+            name="membershipPaid"
+            defaultChecked={initial?.membershipPaid ?? false}
+            className="h-5 w-5 accent-[var(--navy)]"
           />
+          <span className="text-sm font-medium text-ink">
+            {copy.membershipPaid}
+          </span>
         </label>
 
-        <label className="block sm:col-span-2">
-          <span className={labelClass}>{copy.membershipExpires}</span>
-          <input
-            name="membershipExpiresAt"
-            type="date"
-            defaultValue={toDateInputValue(initial?.membershipExpiresAt)}
-            className={fieldClass}
-          />
-        </label>
-      </div>
+        <p className="sm:col-span-2 text-xs text-muted">{copy.membershipHint}</p>
+      </Section>
 
       {state.message ? (
         <p
-          className={`mt-3 text-sm ${state.ok ? "text-navy" : "text-red-700"}`}
+          className={`text-sm ${state.ok ? "text-navy" : "text-red-700"}`}
           role="status"
         >
           {state.message}
         </p>
       ) : null}
 
-      <div className="mt-4">
-        <button type="submit" disabled={pending} className={submitClass}>
+      <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row-reverse sm:items-center">
+        <button
+          type="submit"
+          disabled={pending}
+          className={`${submitClass} rounded-xl`}
+        >
           {pending
             ? copy.saving
             : mode === "create"
               ? copy.create
               : copy.save}
         </button>
+        <Link
+          href={cancelHref}
+          className={`${secondaryClass} w-full rounded-xl sm:w-auto`}
+        >
+          {copy.cancel}
+        </Link>
       </div>
     </form>
   );

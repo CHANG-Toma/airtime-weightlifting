@@ -802,6 +802,10 @@ export async function getCoachCompetitions() {
       id: athlete.id,
       name: athlete.name,
       weightCategory: athlete.profile?.weightCategory ?? null,
+      ffhmLicence: athlete.profile?.ffhmLicence ?? null,
+      healthAttestationExpiresAt:
+        athlete.profile?.healthAttestationExpiresAt ?? null,
+      membershipExpiresAt: athlete.profile?.membershipExpiresAt ?? null,
     })),
     counts: {
       upcoming: upcoming.length,

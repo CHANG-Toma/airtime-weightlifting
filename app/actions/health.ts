@@ -51,6 +51,5 @@ export async function updateAthleteHealth(
   revalidatePath("/dashboard/coach/sante");
   revalidatePath("/dashboard/coach");
   revalidatePath(`/dashboard/coach/adherents/${input.userId}`);
-
-  return { ok: true, message: "Dossier mis à jour." };
+  redirect(`/dashboard/coach/adherents/${input.userId}`);
 }
