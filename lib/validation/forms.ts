@@ -161,6 +161,27 @@ export function parseCompetitionEntryForm(formData: FormData) {
   });
 }
 
+export const nearbyCompetitionEntrySchema = z.object({
+  name: z.string().trim().min(2).max(200),
+  date: z.date(),
+  location: z.string().trim().max(120).nullable(),
+  userId: z.string().min(1),
+  category: z.string().trim().max(20).nullable(),
+  declaredTotal: z.number().positive().max(600).nullable(),
+});
+
+export function parseNearbyCompetitionEntryForm(formData: FormData) {
+  const declared = optionalFloat(formData.get("declaredTotal"));
+  return nearbyCompetitionEntrySchema.parse({
+    name: String(formData.get("name") ?? ""),
+    date: requiredDate(formData.get("date")),
+    location: String(formData.get("location") ?? "").trim() || null,
+    userId: String(formData.get("userId") ?? ""),
+    category: String(formData.get("category") ?? "").trim() || null,
+    declaredTotal: declared,
+  });
+}
+
 const optionalBarKg = z
   .number()
   .positive()
