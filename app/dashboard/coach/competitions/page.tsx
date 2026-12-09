@@ -15,4 +15,4 @@ export default async function CoachCompetitionsPage() {
   const data = await getCoachCompetitions();
 
   return <CoachCompetitions data={data} />;
-}
+}                                                                                                                                                                     

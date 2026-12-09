@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { EntryStatus, Role } from "@prisma/client";
-import { getCompetitionEligibilityIssues } from "@/lib/competitions/eligibility";
+import {
+  formatEligibilityBlockMessage,
+  getCompetitionEligibilityIssues,
+} from "@/lib/competitions/eligibility";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import {
@@ -120,14 +123,13 @@ export async function registerCompetitionEntry(
     competition.date,
   );
   if (issues.length > 0) {
-    const labels = {
-      licence: "licence FFHM",
-      health: "attestation santé",
-      membership: "cotisation",
-    };
     return {
       ok: false,
-      message: `Inscription bloquée: ${issues.map((i) => labels[i]).join(", ")}.`,
+      message: formatEligibilityBlockMessage(
+        issues,
+        competition.date,
+        athlete.profile,
+      ),
     };
   }
 
@@ -186,14 +188,13 @@ export async function registerNearbyCompetitionEntry(
     input.date,
   );
   if (issues.length > 0) {
-    const labels = {
-      licence: "licence FFHM",
-      health: "attestation santé",
-      membership: "cotisation",
-    };
     return {
       ok: false,
-      message: `Inscription bloquée: ${issues.map((i) => labels[i]).join(", ")}.`,
+      message: formatEligibilityBlockMessage(
+        issues,
+        input.date,
+        athlete.profile,
+      ),
     };
   }
 

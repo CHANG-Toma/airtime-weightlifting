@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Role } from "@prisma/client";
 import { AthleteForm } from "@/components/dashboard/AthleteForm";
@@ -26,16 +27,24 @@ export default async function EditAthletePage({ params }: PageProps) {
   });
   if (!athlete) notFound();
 
+  const copy = dashboardCopy.athleteForm;
+
   return (
-    <div className="flex flex-col gap-4 animate-rise">
-      <div>
-        <h1 className="font-display text-2xl uppercase tracking-tight text-ink">
-          {dashboardCopy.athleteForm.editTitle}
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          {dashboardCopy.athleteForm.editSupport}
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 animate-rise">
+      <header className="flex flex-col gap-3">
+        <Link
+          href={`/dashboard/coach/adherents/${athlete.id}`}
+          className="inline-flex h-11 w-fit items-center text-sm font-medium text-navy"
+        >
+          ← {copy.backProfile}
+        </Link>
+        <div>
+          <h1 className="font-display text-2xl tracking-tight text-ink">
+            {athlete.name}
+          </h1>
+          <p className="mt-1 text-sm text-muted">{copy.editSupport}</p>
+        </div>
+      </header>
       <AthleteForm
         mode="edit"
         initial={{
@@ -50,6 +59,7 @@ export default async function EditAthletePage({ params }: PageProps) {
           healthAttestationExpiresAt:
             athlete.profile?.healthAttestationExpiresAt,
           membershipExpiresAt: athlete.profile?.membershipExpiresAt,
+          membershipPaid: athlete.profile?.membershipPaid,
           bodyWeightKg: athlete.profile?.bodyWeightKg,
         }}
       />

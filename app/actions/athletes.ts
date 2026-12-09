@@ -50,6 +50,8 @@ export async function createAthlete(
     return { ok: false, message: "Cet email est déjà utilisé." };
   }
 
+  const membershipPaid = formData.get("membershipPaid") === "on";
+
   const user = await prisma.user.create({
     data: {
       name: input.name,
@@ -64,6 +66,7 @@ export async function createAthlete(
           healthAttestationType: input.healthAttestationType,
           healthAttestationExpiresAt: input.healthAttestationExpiresAt,
           membershipExpiresAt: input.membershipExpiresAt,
+          membershipPaid,
           bodyWeightKg: input.bodyWeightKg,
         },
       },
@@ -108,6 +111,8 @@ export async function updateAthlete(
     return { ok: false, message: "Cet email est déjà utilisé." };
   }
 
+  const membershipPaid = formData.get("membershipPaid") === "on";
+
   await prisma.user.update({
     where: { id: userId },
     data: {
@@ -123,6 +128,7 @@ export async function updateAthlete(
             healthAttestationType: input.healthAttestationType,
             healthAttestationExpiresAt: input.healthAttestationExpiresAt,
             membershipExpiresAt: input.membershipExpiresAt,
+            membershipPaid,
             bodyWeightKg: input.bodyWeightKg,
           },
           update: {
@@ -133,6 +139,7 @@ export async function updateAthlete(
             healthAttestationType: input.healthAttestationType,
             healthAttestationExpiresAt: input.healthAttestationExpiresAt,
             membershipExpiresAt: input.membershipExpiresAt,
+            membershipPaid,
             bodyWeightKg: input.bodyWeightKg,
           },
         },
@@ -143,7 +150,7 @@ export async function updateAthlete(
   revalidatePath("/dashboard/coach");
   revalidatePath("/dashboard/coach/adherents");
   revalidatePath(`/dashboard/coach/adherents/${userId}`);
+  revalidatePath(`/dashboard/coach/adherents/${userId}/edit`);
   revalidatePath("/dashboard/coach/sante");
-
-  return { ok: true, message: "Fiche mise à jour." };
+  redirect(`/dashboard/coach/adherents/${userId}`);
 }
