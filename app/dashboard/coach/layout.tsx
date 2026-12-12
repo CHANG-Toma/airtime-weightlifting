@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CoachShell } from "@/components/dashboard/CoachShell";
-import { requireCoachSession, roleLabel } from "@/lib/auth/coach";
+import { requireCoachSession } from "@/lib/auth/coach";
 
 export const instant = false;
 
@@ -13,9 +13,7 @@ export default async function CoachLayout({
 
   return (
     <main className="flex min-h-dvh flex-1 flex-col">
-      <CoachShell userName={session.name} roleLabel={roleLabel(session.role)}>
-        {children}
-      </CoachShell>
+      <CoachShell userName={session.name}>{children}</CoachShell>
     </main>
   );
 }

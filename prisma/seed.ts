@@ -330,14 +330,6 @@ async function main() {
     },
   });
 
-  const president = await prisma.user.create({
-    data: {
-      email: "president@airtime.local",
-      name: "Président AirTime",
-      role: Role.PRESIDENT,
-    },
-  });
-
   const createdAthletes = [];
   for (const athlete of athletes) {
     const user = await prisma.user.create({
@@ -813,7 +805,6 @@ async function main() {
   console.log("Seed OK");
   console.log({
     coach: { email: coach.email, role: coach.role },
-    president: { email: president.email, role: president.role },
     athletes: createdAthletes.length,
     competitions: 4,
     publicResults: 3,

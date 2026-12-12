@@ -17,7 +17,7 @@ export type TrainingActionState = {
 
 async function requireStaff() {
   try {
-    return await requireSession([Role.COACH, Role.PRESIDENT]);
+    return await requireSession([Role.COACH]);
   } catch {
     redirect("/mon-espace");
   }

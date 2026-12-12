@@ -26,7 +26,7 @@ export async function saveCompetitionResults(
   formData: FormData,
 ): Promise<ResultActionState> {
   try {
-    await requireSession([Role.COACH, Role.PRESIDENT]);
+    await requireSession([Role.COACH]);
   } catch {
     redirect("/mon-espace");
   }
