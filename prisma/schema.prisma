@@ -48,12 +48,17 @@ enum EntryStatus {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String
-  role      Role
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  name                 String
+  role                 Role
+  /** Token one-shot pour la première connexion (lien mail). */
+  inviteToken          String?   @unique
+  inviteTokenExpiresAt DateTime?
+  inviteSentAt         DateTime?
+  firstLoginAt         DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   profile            AthleteProfile?
   trainingSessions   TrainingSession[]

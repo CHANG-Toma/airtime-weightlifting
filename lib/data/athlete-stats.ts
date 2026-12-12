@@ -124,6 +124,8 @@ export async function getAthleteStats(athleteId: string) {
       bodyWeightKg: athlete.profile?.bodyWeightKg ?? null,
       ffhmLicence: athlete.profile?.ffhmLicence ?? null,
       guardianContact: athlete.profile?.guardianContact ?? null,
+      inviteSentAt: athlete.inviteSentAt,
+      firstLoginAt: athlete.firstLoginAt,
     },
     competence,
     loadSuggestions: {

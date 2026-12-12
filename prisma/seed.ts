@@ -337,6 +337,7 @@ async function main() {
         email: athlete.email,
         name: athlete.name,
         role: Role.ADHERENT,
+        firstLoginAt: new Date(),
         profile: {
           create: {
             birthDate: new Date(athlete.birthDate),

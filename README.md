@@ -8,8 +8,12 @@ Le club haltéro est géré **indépendamment** de la box CrossFit.
 
 - Next.js (App Router) + React + TypeScript + Tailwind CSS 4
 - Prisma + PostgreSQL
-- Auth démo par cookies signés (`SESSION_SECRET`)
+- Auth démo / invitations par cookies signés (`SESSION_SECRET`)
+- Hébergement prévu : VPS + Docker (app + Postgres), pas Vercel
 
+## Email (invitations)
+
+Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`, …) et `APP_URL` avec l’URL publique du VPS. En local sans SMTP, le lien d’invitation s’affiche sur la fiche adhérent.
 ## Démarrage
 
 ```bash
