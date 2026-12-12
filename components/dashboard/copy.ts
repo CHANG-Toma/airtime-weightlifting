@@ -1,6 +1,7 @@
 export const dashboardCopy = {
   adherentTitle: "Mon suivi",
   coachTitle: "Admin",
+  coachRole: "Coach",
   logout: "Déconnexion",
   records: "Records",
   sessions: "Séances",

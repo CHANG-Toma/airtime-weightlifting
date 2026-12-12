@@ -17,7 +17,7 @@ export async function updateAthleteHealth(
   formData: FormData,
 ): Promise<HealthActionState> {
   try {
-    await requireSession([Role.COACH, Role.PRESIDENT]);
+    await requireSession([Role.COACH]);
   } catch {
     redirect("/mon-espace");
   }
