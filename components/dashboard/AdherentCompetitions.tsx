@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatDate, formatKg } from "@/components/dashboard/format";
@@ -10,6 +16,7 @@ import {
   parseMeetLabel,
 } from "@/lib/competitions/meet-label";
 import type { getAdherentCompetitions } from "@/lib/data/adherent-competitions";
+import { useIsClient } from "@/lib/hooks/use-is-client";
 
 type Data = Awaited<ReturnType<typeof getAdherentCompetitions>>;
 type ClubEntry = Data["clubUpcoming"][number];
@@ -81,7 +88,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function MetaChip({ children }: { children: string }) {
+function MetaChip({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex h-8 items-center rounded-lg bg-background px-2.5 text-xs font-medium text-ink">
       {children}
@@ -187,13 +194,9 @@ function CompetitionDetailOverlay({
 }) {
   const copy = dashboardCopy.adherent;
   const titleId = useId();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const meetLabel =
     selection.kind === "idf" ? parseMeetLabel(selection.meet.name) : null;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

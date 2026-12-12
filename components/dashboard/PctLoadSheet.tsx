@@ -30,17 +30,17 @@ export function PctLoadSheet({
   const [exercise, setExercise] = useState<Exercise>(
     () => exercises[0] ?? Exercise.SNATCH,
   );
-  const [maxKg, setMaxKg] = useState(
-    () => maxByExercise[exercise] ?? 60,
-  );
+  const recordMax = maxByExercise[exercise];
+  const [manualMaxKg, setManualMaxKg] = useState<number | null>(null);
+  const [seenExercise, setSeenExercise] = useState(exercise);
+  if (exercise !== seenExercise) {
+    setSeenExercise(exercise);
+    setManualMaxKg(null);
+  }
+  const maxKg =
+    manualMaxKg ??
+    (recordMax != null && recordMax > 0 ? recordMax : 60);
   const [pct, setPct] = useState(80);
-
-  useEffect(() => {
-    const fromRecord = maxByExercise[exercise];
-    if (fromRecord != null && fromRecord > 0) {
-      setMaxKg(fromRecord);
-    }
-  }, [exercise, maxByExercise]);
 
   useEffect(() => {
     if (!open) return;
@@ -131,7 +131,9 @@ export function PctLoadSheet({
                   min={1}
                   step={0.5}
                   value={maxKg ?? ""}
-                  onChange={(event) => setMaxKg(Number(event.target.value))}
+                  onChange={(event) =>
+                    setManualMaxKg(Number(event.target.value))
+                  }
                   className="h-12 rounded-xl border border-border bg-background px-3 text-base text-ink"
                 />
               </label>

@@ -41,7 +41,7 @@ export function TrainingSlotForm({
         />
       </label>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <label className="col-span-2 block sm:col-span-1">
           <span className={labelClass}>{copy.date}</span>
           <input
@@ -73,18 +73,6 @@ export function TrainingSlotForm({
             className={`${fieldClass} text-base`}
           />
         </label>
-        <label className="block">
-          <span className={labelClass}>{copy.capacity}</span>
-          <input
-            name="capacity"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={40}
-            defaultValue={10}
-            className={`${fieldClass} text-base`}
-          />
-        </label>
       </div>
 
       <label className="block">
@@ -100,11 +88,6 @@ export function TrainingSlotForm({
       <label className="block">
         <span className={labelClass}>{copy.notes}</span>
         <input name="notes" className={`${fieldClass} text-base`} />
-      </label>
-
-      <label className="flex h-11 items-center gap-2 text-sm text-ink">
-        <input type="checkbox" name="openToBox" className="size-4" />
-        {copy.openToBox}
       </label>
 
       {state.message && !state.ok ? (

@@ -23,7 +23,7 @@ export async function loginAsDemo(kind: "adherent" | "coach" | "box") {
     throw new Error(`User démo introuvable: ${email}. Lance npm run db:seed.`);
   }
 
-  await setDemoSession(user.id, user.role);
+  await setDemoSession(user.id);
 
   if (user.role === Role.ADHERENT || user.role === Role.BOX) {
     redirect("/dashboard/adherent");

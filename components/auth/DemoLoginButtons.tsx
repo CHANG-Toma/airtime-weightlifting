@@ -36,7 +36,7 @@ const buttons = [
 export function DemoLoginButtons() {
   if (!isDemoLoginEnabled()) {
     return (
-      <div className="animate-rise animate-rise-delay-2 mt-10 border-t border-border pt-8">
+      <div className="animate-rise animate-rise-delay-2">
         <p className="text-sm leading-relaxed text-muted">
           {espaceCopy.demoDisabled}
         </p>
@@ -45,7 +45,7 @@ export function DemoLoginButtons() {
   }
 
   return (
-    <div className="animate-rise animate-rise-delay-2 mt-10 flex flex-col gap-3 border-t border-border pt-8">
+    <div className="animate-rise animate-rise-delay-2 flex flex-col gap-3">
       <p className="font-display text-xs uppercase tracking-[0.14em] text-ink">
         {espaceCopy.demoTitle}
       </p>

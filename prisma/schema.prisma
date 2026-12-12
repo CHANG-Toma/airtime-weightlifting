@@ -57,13 +57,12 @@ enum EntryTestStatus {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  email         String   @unique
-  name          String
-  role          Role
-  peppyMemberId String?  @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   profile            AthleteProfile?
   trainingSessions   TrainingSession[]
@@ -197,16 +196,13 @@ model CompetitionEntry {
 }
 
 model TrainingSlot {
-  id           String   @id @default(cuid())
-  title        String   @default("Séance haltéro")
-  notes        String?
-  startsAt     DateTime
-  endsAt       DateTime
-  capacity     Int      @default(8)
-  coachName    String
-  /** Visible aussi aux membres box (US-09) */
-  openToBox    Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id        String   @id @default(cuid())
+  title     String   @default("Séance haltéro")
+  notes     String?
+  startsAt  DateTime
+  endsAt    DateTime
+  coachName String
+  createdAt DateTime @default(now())
 
   reservations     Reservation[]
   workoutBlocks    WorkoutBlock[]

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import { useIsClient } from "@/lib/hooks/use-is-client";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { EntryStatus } from "@prisma/client";
@@ -93,15 +94,11 @@ function NearbyDetailModal({
 }) {
   const copy = dashboardCopy.competitionsPage;
   const titleId = useId();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const label = parseMeetLabel(meet.name);
   const availableAthletes = athletes.filter(
     (athlete) => !meet.registeredUserIds.includes(athlete.id),
   );
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

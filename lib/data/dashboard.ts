@@ -267,7 +267,6 @@ export async function getAdherentDashboard(userId: string) {
   const openSlots = await prisma.trainingSlot.findMany({
     where: {
       startsAt: { gte: new Date() },
-      ...(user.role === Role.BOX ? { openToBox: true } : {}),
     },
     include: {
       reservations: { select: { userId: true } },
@@ -285,7 +284,6 @@ export async function getAdherentDashboard(userId: string) {
   const calendarSlots = await prisma.trainingSlot.findMany({
     where: {
       startsAt: { gte: calendarFrom, lte: calendarTo },
-      ...(user.role === Role.BOX ? { openToBox: true } : {}),
     },
     include: {
       workoutBlocks: { orderBy: { order: "asc" } },
@@ -364,7 +362,6 @@ export async function getAdherentDashboard(userId: string) {
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
       coachName: slot.coachName,
-      capacity: slot.capacity,
       reserved: slot._count.reservations,
       alreadyBooked: slot.reservations.some((r) => r.userId === userId),
     })),
@@ -590,7 +587,7 @@ export async function getBoxConversionBoard() {
       take: 20,
     }),
     prisma.trainingSlot.findMany({
-      where: { startsAt: { gte: new Date() }, openToBox: true },
+      where: { startsAt: { gte: new Date() } },
       include: { _count: { select: { reservations: true } } },
       orderBy: { startsAt: "asc" },
       take: 10,
@@ -815,9 +812,4 @@ export async function getCoachCompetitions() {
       entriesPast: past.reduce((sum, c) => sum + c.entries.length, 0),
     },
   };
-}
-
-/** @deprecated Prefer getCoachOverview for the coach home. */
-export async function getCoachDashboard() {
-  return getCoachOverview();
 }

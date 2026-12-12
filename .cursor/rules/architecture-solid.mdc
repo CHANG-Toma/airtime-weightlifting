@@ -23,7 +23,7 @@ components/dashboard/ # shells, vues + copy.ts
 components/ui/        # primitives réutilisables
 lib/site.ts           # nom, nav, contacts (partagé)
 lib/db.ts             # Prisma client
-lib/auth/             # session démo (cookies) jusqu'à Peppy
+lib/auth/             # session démo signée (cookies)
 lib/data/             # requêtes dashboard
 prisma/               # schema, migrations, seed
 public/               # assets

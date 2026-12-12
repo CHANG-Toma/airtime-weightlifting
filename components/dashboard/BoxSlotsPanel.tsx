@@ -14,7 +14,6 @@ export type OpenSlot = {
   startsAt: Date;
   endsAt?: Date;
   coachName: string;
-  capacity: number;
   reserved: number;
   alreadyBooked: boolean;
 };
@@ -44,13 +43,10 @@ export function BoxSlotsPanel({
 }) {
   const [state, action, pending] = useActionState(reserveSlot, initialState);
   const [cancelPending, startCancel] = useTransition();
-  const box = dashboardCopy.box;
   const training = dashboardCopy.training;
 
   if (slots.length === 0) {
-    return (
-      <p className="mt-3 text-sm text-muted">{training.empty}</p>
-    );
+    return <p className="mt-3 text-sm text-muted">{training.empty}</p>;
   }
 
   return (
@@ -92,8 +88,7 @@ export function BoxSlotsPanel({
                   {formatSlotStart(slot.startsAt, slot.endsAt)}
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
-                  {training.coach} {slot.coachName} · {slot.reserved}/
-                  {slot.capacity} {box.places}
+                  {training.coach} {slot.coachName}
                 </p>
                 {slot.notes ? (
                   <p className="mt-1 text-xs text-muted">{slot.notes}</p>
@@ -117,8 +112,6 @@ export function BoxSlotsPanel({
                     {training.cancel}
                   </button>
                 </div>
-              ) : slot.reserved >= slot.capacity ? (
-                <span className="text-xs text-muted">{box.full}</span>
               ) : (
                 <form action={action}>
                   <input type="hidden" name="slotId" value={slot.id} />
@@ -127,7 +120,7 @@ export function BoxSlotsPanel({
                     disabled={pending}
                     className="inline-flex h-11 min-w-[7rem] items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-60"
                   >
-                    {pending ? box.reserving : training.reserve}
+                    {pending ? dashboardCopy.box.reserving : training.reserve}
                   </button>
                 </form>
               )}
