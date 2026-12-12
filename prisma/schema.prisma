@@ -9,7 +9,6 @@ datasource db {
 
 enum Role {
   ADHERENT
-  BOX
   COACH
   PRESIDENT
 }
@@ -49,13 +48,6 @@ enum EntryStatus {
   COMPLETED
 }
 
-enum EntryTestStatus {
-  INTERESTED
-  SCHEDULED
-  PASSED
-  FAILED
-}
-
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
@@ -70,7 +62,6 @@ model User {
   competitionEntries CompetitionEntry[]
   bodyWeightLogs     BodyWeightLog[]
   reservations       Reservation[]
-  entryTests         EntryTest[]
 }
 
 model AthleteProfile {
@@ -239,19 +230,6 @@ model Reservation {
   user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([slotId, userId])
-  @@index([userId])
-}
-
-model EntryTest {
-  id        String          @id @default(cuid())
-  userId    String
-  status    EntryTestStatus @default(INTERESTED)
-  notes     String?
-  testedAt  DateTime?       @db.Date
-  createdAt DateTime        @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@index([userId])
 }
 

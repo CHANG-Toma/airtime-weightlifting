@@ -107,7 +107,7 @@ export async function updateAthlete(
   const target = await prisma.user.findFirst({
     where: {
       id: userId,
-      role: { in: [Role.ADHERENT, Role.BOX] },
+      role: Role.ADHERENT,
     },
     select: { id: true },
   });

@@ -2,6 +2,8 @@
 
 Plateforme web (PFE) pour le club d’haltérophilie **AirTime Weightlifting** (FFHM), liée à la box CrossFit [AirTime Training](https://www.airtime-training.fr/) à Bois-d’Arcy.
 
+Le club haltéro est géré **indépendamment** de la box CrossFit.
+
 ## Stack
 
 - Next.js (App Router) + React + TypeScript + Tailwind CSS 4
@@ -27,7 +29,6 @@ Ouvre [http://localhost:3000](http://localhost:3000).
 |------|--------|
 | Adhérent | `adherent@airtime.local` |
 | Coach | `coach@airtime.local` |
-| Membre box | `box@airtime.local` |
 
 La connexion démo est active en développement. En production, elle reste désactivée sauf `ALLOW_DEMO_LOGIN=true`.
 

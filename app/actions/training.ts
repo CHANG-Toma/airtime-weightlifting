@@ -26,7 +26,6 @@ async function requireStaff() {
 function revalidateTraining() {
   revalidatePath("/dashboard/coach/entrainement");
   revalidatePath("/dashboard/coach");
-  revalidatePath("/dashboard/coach/box");
   revalidatePath("/dashboard/adherent");
 }
 
@@ -64,25 +63,6 @@ export async function deleteTrainingSlot(formData: FormData) {
 
   await prisma.trainingSlot.delete({ where: { id: slotId } });
   revalidateTraining();
-}
-
-export async function cancelReservation(formData: FormData) {
-  let session;
-  try {
-    session = await requireSession([Role.ADHERENT, Role.BOX]);
-  } catch {
-    redirect("/mon-espace");
-  }
-
-  const slotId = String(formData.get("slotId") ?? "");
-  if (!slotId) return;
-
-  await prisma.reservation.deleteMany({
-    where: { slotId, userId: session.id },
-  });
-
-  revalidatePath("/dashboard/adherent");
-  revalidatePath("/dashboard/coach/entrainement");
 }
 
 export async function addWorkoutBlock(

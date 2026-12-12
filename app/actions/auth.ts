@@ -9,10 +9,9 @@ import { prisma } from "@/lib/db";
 const DEMO_EMAILS = {
   adherent: "adherent@airtime.local",
   coach: "coach@airtime.local",
-  box: "box@airtime.local",
 } as const;
 
-export async function loginAsDemo(kind: "adherent" | "coach" | "box") {
+export async function loginAsDemo(kind: "adherent" | "coach") {
   if (!isDemoLoginEnabled()) {
     throw new Error("Connexion démo désactivée.");
   }
@@ -25,7 +24,7 @@ export async function loginAsDemo(kind: "adherent" | "coach" | "box") {
 
   await setDemoSession(user.id);
 
-  if (user.role === Role.ADHERENT || user.role === Role.BOX) {
+  if (user.role === Role.ADHERENT) {
     redirect("/dashboard/adherent");
   }
   redirect("/dashboard/coach");

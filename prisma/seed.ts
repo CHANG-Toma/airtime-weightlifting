@@ -4,7 +4,6 @@ import {
   Exercise,
   RecordSource,
   EntryStatus,
-  EntryTestStatus,
 } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -313,7 +312,6 @@ const athletes: AthleteSeed[] = [
 async function main() {
   await prisma.reservation.deleteMany();
   await prisma.trainingSlot.deleteMany();
-  await prisma.entryTest.deleteMany();
   await prisma.publicResult.deleteMany();
   await prisma.bodyWeightLog.deleteMany();
   await prisma.sessionSet.deleteMany();
@@ -391,27 +389,6 @@ async function main() {
     createdAthletes.map((user) => [user.email, user]),
   );
 
-  const boxMember = await prisma.user.create({
-    data: {
-      email: "box@airtime.local",
-      name: "Alex Box",
-      role: Role.BOX,
-      profile: {
-        create: {
-          birthDate: new Date("1996-05-12"),
-          bodyWeightKg: 76,
-        },
-      },
-    },
-  });
-
-  await prisma.entryTest.create({
-    data: {
-      userId: boxMember.id,
-      status: EntryTestStatus.INTERESTED,
-      notes: "Intéressé après WOD olympique",
-    },
-  });
 
   function slotRange(days: number, hour: number, durationHours = 1.5) {
     const startsAt = days >= 0 ? daysFromNow(days) : daysAgo(Math.abs(days));
@@ -521,7 +498,6 @@ async function main() {
       { slotId: clubToday.id, userId: byEmail["julien@airtime.local"].id },
       { slotId: clubUpcoming.id, userId: byEmail["adherent@airtime.local"].id },
       { slotId: clubUpcoming.id, userId: byEmail["camille@airtime.local"].id },
-      { slotId: clubOpen.id, userId: boxMember.id },
       { slotId: clubOpen.id, userId: byEmail["julien@airtime.local"].id },
     ],
   });
@@ -838,7 +814,6 @@ async function main() {
   console.log({
     coach: { email: coach.email, role: coach.role },
     president: { email: president.email, role: president.role },
-    box: { email: boxMember.email, role: boxMember.role },
     athletes: createdAthletes.length,
     competitions: 4,
     publicResults: 3,
