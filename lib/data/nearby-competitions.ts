@@ -181,8 +181,3 @@ export async function getNearbyCompetitionsCatalog(): Promise<NearbyCompetitions
     liveUpcomingCount: 0,
   };
 }
-
-/** @deprecated Prefer getNearbyCompetitionsCatalog (async). */
-export function getNearbyCompetitionsCatalogSync(): NearbyCompetition[] {
-  return getNearbyCompetitionsFallback();
-}

@@ -267,9 +267,7 @@ export const trainingSlotSchema = z.object({
   notes: z.string().trim().max(280).nullable(),
   startsAt: z.date(),
   endsAt: z.date(),
-  capacity: z.number().int().min(1).max(40),
   coachName: z.string().trim().min(2).max(80),
-  openToBox: z.boolean(),
 });
 
 function requiredDateTime(dateValue: FormDataEntryValue | null, timeValue: FormDataEntryValue | null) {
@@ -287,15 +285,12 @@ export function parseTrainingSlotForm(formData: FormData) {
   if (endsAt <= startsAt) {
     endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
   }
-  const capacityRaw = Number(formData.get("capacity") ?? 8);
   return trainingSlotSchema.parse({
     title: String(formData.get("title") ?? "").trim() || "Séance haltéro",
     notes: String(formData.get("notes") ?? "").trim() || null,
     startsAt,
     endsAt,
-    capacity: Number.isFinite(capacityRaw) ? capacityRaw : 8,
     coachName: String(formData.get("coachName") ?? "").trim(),
-    openToBox: formData.get("openToBox") === "on",
   });
 }
 

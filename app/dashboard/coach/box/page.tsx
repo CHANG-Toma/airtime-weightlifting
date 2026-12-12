@@ -96,7 +96,7 @@ export default async function BoxPage() {
                 {slot.startsAt.toLocaleString("fr-FR")} / coach {slot.coachName}
               </p>
               <p className="text-xs text-muted">
-                {slot._count.reservations}/{slot.capacity} {copy.places}
+                {slot._count.reservations} {copy.places}
               </p>
             </li>
           ))}

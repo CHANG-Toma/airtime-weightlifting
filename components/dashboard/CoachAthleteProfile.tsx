@@ -124,7 +124,7 @@ export function CoachAthleteProfile({ data }: { data: Data }) {
       <div
         role="tablist"
         aria-label="Sections fiche"
-        className="flex gap-1 rounded-2xl bg-surface p-1 shadow-[inset_0_0_0_1px_var(--border)]"
+        className="grid grid-cols-4 gap-1 rounded-2xl bg-surface p-1 shadow-[inset_0_0_0_1px_var(--border)]"
       >
         {tabs.map(({ id, labelKey }) => {
           const selected = tab === id;
@@ -135,13 +135,13 @@ export function CoachAthleteProfile({ data }: { data: Data }) {
               role="tab"
               aria-selected={selected}
               onClick={() => setTab(id)}
-              className={`h-11 min-w-0 flex-1 cursor-pointer rounded-xl px-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`inline-flex h-11 min-h-11 w-full min-w-0 cursor-pointer items-center justify-center rounded-xl px-1 text-center text-xs font-medium tracking-wide transition-colors sm:px-2 sm:text-sm ${
                 selected
                   ? "bg-navy text-white shadow-sm"
                   : "text-muted hover:text-ink"
               }`}
             >
-              {copy[labelKey]}
+              <span className="truncate">{copy[labelKey]}</span>
             </button>
           );
         })}

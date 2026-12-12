@@ -12,6 +12,7 @@ import {
   labelClass,
   submitClass,
 } from "@/components/dashboard/forms";
+import { useIsClient } from "@/lib/hooks/use-is-client";
 
 const initialState: CompetitionActionState = { ok: false, message: "" };
 
@@ -35,7 +36,7 @@ function CloseIcon() {
 
 export function CompetitionCreateForm() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [state, action, pending] = useActionState(
     createCompetition,
     initialState,
@@ -43,10 +44,6 @@ export function CompetitionCreateForm() {
   const copy = dashboardCopy.competitionForm;
   const pageCopy = dashboardCopy.competitionsPage;
   const titleId = useId();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!open) return;

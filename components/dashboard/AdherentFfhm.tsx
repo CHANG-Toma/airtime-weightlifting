@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { updateAdherentFfhmProfile } from "@/app/actions/ffhm-profile";
 import { FfhmCategoriesPanel } from "@/components/dashboard/FfhmCategoriesPanel";
 import { dashboardCopy } from "@/components/dashboard/copy";
@@ -85,18 +85,29 @@ export function AdherentFfhm({
     minima.levels.includes("NAT") ? "NAT" : (minima.levels[0] ?? "NAT"),
   );
   const [showReference, setShowReference] = useState(false);
-
-  useEffect(() => {
+  const [profileSnapshot, setProfileSnapshot] = useState({
+    gender: initialGender,
+    birthYear: initialBirthYear,
+    bodyWeightKg: initialBodyWeightKg,
+    weightCategory: initialWeightCategory,
+  });
+  if (
+    initialGender !== profileSnapshot.gender ||
+    initialBirthYear !== profileSnapshot.birthYear ||
+    initialBodyWeightKg !== profileSnapshot.bodyWeightKg ||
+    initialWeightCategory !== profileSnapshot.weightCategory
+  ) {
+    setProfileSnapshot({
+      gender: initialGender,
+      birthYear: initialBirthYear,
+      bodyWeightKg: initialBodyWeightKg,
+      weightCategory: initialWeightCategory,
+    });
+    setGender(initialGender);
     setBirthYear(initialBirthYear);
     setBodyWeightKg(initialBodyWeightKg);
     setSavedWeightCategory(normalizeWeightCategory(initialWeightCategory));
-    setGender(initialGender);
-  }, [
-    initialBirthYear,
-    initialBodyWeightKg,
-    initialWeightCategory,
-    initialGender,
-  ]);
+  }
 
   const age = useMemo(() => {
     if (birthYear == null) return null;
@@ -141,14 +152,11 @@ export function AdherentFfhm({
     return minima.levels.filter((item) => minimaRow.totals[item] != null);
   }, [minima.levels, minimaRow]);
 
-  useEffect(() => {
-    if (availableLevels.length === 0) return;
-    if (!availableLevels.includes(level)) {
-      setLevel(availableLevels[0]!);
-    }
-  }, [availableLevels, level]);
+  const effectiveLevel = availableLevels.includes(level)
+    ? level
+    : (availableLevels[0] ?? level);
 
-  const totalKg = minimaTotalForLevel(minimaRow, level);
+  const totalKg = minimaTotalForLevel(minimaRow, effectiveLevel);
   const gap =
     totalKg != null && athleteTotalKg != null
       ? totalKg - athleteTotalKg
@@ -334,7 +342,7 @@ export function AdherentFfhm({
               <>
                 <ul className="grid grid-cols-4 gap-2">
                   {availableLevels.map((item) => {
-                    const active = item === level;
+                    const active = item === effectiveLevel;
                     return (
                       <li key={item}>
                         <button
@@ -353,7 +361,7 @@ export function AdherentFfhm({
                   })}
                 </ul>
                 <p className="text-center text-xs text-muted">
-                  {LEVEL_LABELS[level]}
+                  {LEVEL_LABELS[effectiveLevel]}
                 </p>
 
                 <div className="rounded-2xl border border-border bg-surface px-5 py-5">
@@ -367,7 +375,7 @@ export function AdherentFfhm({
                     ) : null}
                   </p>
                   <p className="mt-2 text-sm text-muted">
-                    {LEVEL_LABELS[level]} · {displayAge} ·{" "}
+                    {LEVEL_LABELS[effectiveLevel]} · {displayAge} ·{" "}
                     {minimaRow
                       ? formatMinimaWeightLabel(minimaRow.weightCategory)
                       : displayWeight}

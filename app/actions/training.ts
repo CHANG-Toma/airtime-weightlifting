@@ -49,9 +49,7 @@ export async function createTrainingSlot(
       notes: input.notes,
       startsAt: input.startsAt,
       endsAt: input.endsAt,
-      capacity: input.capacity,
       coachName: input.coachName,
-      openToBox: input.openToBox,
     },
   });
 

@@ -1,8 +1,5 @@
 import Link from "next/link";
-import {
-  coachToolLinks,
-  dashboardCopy,
-} from "@/components/dashboard/copy";
+import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatDate } from "@/components/dashboard/format";
 import type { getCoachOverview } from "@/lib/data/dashboard";
 
@@ -130,25 +127,6 @@ export function CoachOverview({
             {copy.nextCompEmpty}
           </p>
         )}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-xs uppercase tracking-[0.14em] text-navy">
-          {copy.toolsTitle}
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {coachToolLinks.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className="flex min-h-14 flex-col justify-center rounded-2xl border border-border bg-surface px-4 py-3.5 transition-colors hover:border-navy hover:bg-navy/5"
-              >
-                <span className="text-sm font-medium text-ink">{link.label}</span>
-                <span className="mt-0.5 text-xs text-muted">{link.hint}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
 
       {recentSessions.length > 0 ? (

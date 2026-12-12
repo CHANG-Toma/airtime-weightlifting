@@ -12,6 +12,8 @@ export async function requestEntryTest(
   _prev: BoxActionState | null,
   _formData: FormData,
 ): Promise<BoxActionState> {
+  void _prev;
+  void _formData;
   let session;
   try {
     session = await requireSession([Role.BOX, Role.ADHERENT]);
@@ -79,43 +81,17 @@ export async function reserveSlot(
   const slotId = String(formData.get("slotId") ?? "");
   if (!slotId) return { ok: false, message: "Créneau introuvable." };
 
+  const slot = await prisma.trainingSlot.findUnique({
+    where: { id: slotId },
+    select: { id: true },
+  });
+  if (!slot) return { ok: false, message: "Créneau introuvable." };
+
   try {
-    await prisma.$transaction(async (tx) => {
-      const slot = await tx.trainingSlot.findUnique({
-        where: { id: slotId },
-        include: { _count: { select: { reservations: true } } },
-      });
-      if (!slot) {
-        throw new Error("NOT_FOUND");
-      }
-      if (session.role === Role.BOX && !slot.openToBox) {
-        throw new Error("BOX_FORBIDDEN");
-      }
-      if (slot._count.reservations >= slot.capacity) {
-        throw new Error("FULL");
-      }
-
-      await tx.reservation.create({
-        data: { slotId, userId: session.id },
-      });
+    await prisma.reservation.create({
+      data: { slotId, userId: session.id },
     });
-  } catch (error) {
-    const code =
-      error && typeof error === "object" && "code" in error
-        ? String((error as { code: unknown }).code)
-        : null;
-    const message =
-      error instanceof Error ? error.message : code === "P2002" ? "DUPLICATE" : "";
-
-    if (message === "NOT_FOUND") {
-      return { ok: false, message: "Créneau introuvable." };
-    }
-    if (message === "BOX_FORBIDDEN") {
-      return { ok: false, message: "Créneau réservé au club." };
-    }
-    if (message === "FULL") {
-      return { ok: false, message: "Créneau complet." };
-    }
+  } catch {
     return { ok: false, message: "Déjà réservé sur ce créneau." };
   }
 

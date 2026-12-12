@@ -9,6 +9,7 @@ import {
 } from "@/app/actions/records";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { labelExercise, labelExerciseEn } from "@/lib/data/dashboard";
+import { useIsClient } from "@/lib/hooks/use-is-client";
 
 const initialState: RecordActionState = { ok: false, message: "" };
 
@@ -23,21 +24,18 @@ export function MaxRecordForm({
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [state, action, pending] = useActionState(
     updatePersonalMax,
     initialState,
   );
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (state.ok && state.message === "updated") {
+  const [seenState, setSeenState] = useState(state);
+  if (state !== seenState) {
+    setSeenState(state);
+    if (state.ok && state.message === "updated" && open) {
       setOpen(false);
     }
-  }, [state]);
+  }
 
   useEffect(() => {
     if (!open) return;

@@ -26,7 +26,6 @@ function daysFromNow(days: number) {
 type AthleteSeed = {
   email: string;
   name: string;
-  peppyMemberId: string;
   birthDate: string;
   weightCategory: string;
   ffhmLicence: string;
@@ -52,7 +51,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "adherent@airtime.local",
     name: "Léa Haltéro",
-    peppyMemberId: "peppy-demo-adherent",
     birthDate: "1998-04-12",
     // Grille FFHM féminine SENIOR 2026/2027: 57 / 61 (plus de 59).
     weightCategory: "61",
@@ -88,7 +86,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "julien@airtime.local",
     name: "Julien Box",
-    peppyMemberId: "peppy-demo-julien",
     birthDate: "1995-11-03",
     weightCategory: "73",
     ffhmLicence: "FFHM-78-1002",
@@ -122,7 +119,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "noah@airtime.local",
     name: "Noah Martin",
-    peppyMemberId: "peppy-demo-noah",
     birthDate: "2001-07-21",
     weightCategory: "81",
     ffhmLicence: "FFHM-78-1003",
@@ -147,7 +143,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "camille@airtime.local",
     name: "Camille Roux",
-    peppyMemberId: "peppy-demo-camille",
     birthDate: "1999-02-14",
     weightCategory: "64",
     ffhmLicence: "FFHM-78-1004",
@@ -172,7 +167,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "hugo@airtime.local",
     name: "Hugo Bernard",
-    peppyMemberId: "peppy-demo-hugo",
     birthDate: "1993-09-08",
     weightCategory: "89",
     ffhmLicence: "FFHM-78-1005",
@@ -197,7 +191,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "ines@airtime.local",
     name: "Inès Petit",
-    peppyMemberId: "peppy-demo-ines",
     birthDate: "2010-05-30",
     weightCategory: "49",
     ffhmLicence: "FFHM-78-1006",
@@ -222,7 +215,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "maxime@airtime.local",
     name: "Maxime Durand",
-    peppyMemberId: "peppy-demo-maxime",
     birthDate: "1997-12-01",
     weightCategory: "73",
     ffhmLicence: "FFHM-78-1007",
@@ -247,7 +239,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "sarah@airtime.local",
     name: "Sarah Lefevre",
-    peppyMemberId: "peppy-demo-sarah",
     birthDate: "2000-03-19",
     weightCategory: "55",
     ffhmLicence: "FFHM-78-1008",
@@ -272,7 +263,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "thomas@airtime.local",
     name: "Thomas Girard",
-    peppyMemberId: "peppy-demo-thomas",
     birthDate: "1994-06-11",
     weightCategory: "96",
     ffhmLicence: "FFHM-78-1009",
@@ -297,7 +287,6 @@ const athletes: AthleteSeed[] = [
   {
     email: "emma@airtime.local",
     name: "Emma Moreau",
-    peppyMemberId: "peppy-demo-emma",
     birthDate: "2002-08-27",
     weightCategory: "71",
     ffhmLicence: "FFHM-78-1010",
@@ -340,7 +329,6 @@ async function main() {
       email: "coach@airtime.local",
       name: "Olwen Coach",
       role: Role.COACH,
-      peppyMemberId: "peppy-demo-coach",
     },
   });
 
@@ -349,7 +337,6 @@ async function main() {
       email: "president@airtime.local",
       name: "Président AirTime",
       role: Role.PRESIDENT,
-      peppyMemberId: "peppy-demo-president",
     },
   });
 
@@ -360,7 +347,6 @@ async function main() {
         email: athlete.email,
         name: athlete.name,
         role: Role.ADHERENT,
-        peppyMemberId: athlete.peppyMemberId,
         profile: {
           create: {
             birthDate: new Date(athlete.birthDate),
@@ -410,7 +396,6 @@ async function main() {
       email: "box@airtime.local",
       name: "Alex Box",
       role: Role.BOX,
-      peppyMemberId: "peppy-demo-box",
       profile: {
         create: {
           birthDate: new Date("1996-05-12"),
@@ -440,9 +425,7 @@ async function main() {
       title: "Séance du jour",
       notes: "Technique + force — charges en % du max",
       ...slotRange(0, 19),
-      capacity: 10,
       coachName: "Olwen Coach",
-      openToBox: false,
       workoutBlocks: {
         create: [
           {
@@ -486,9 +469,7 @@ async function main() {
       title: "Technique arraché",
       notes: "Travail des positions + pulls",
       ...slotRange(1, 19),
-      capacity: 10,
       coachName: "Olwen Coach",
-      openToBox: false,
       workoutBlocks: {
         create: [
           {
@@ -519,12 +500,10 @@ async function main() {
 
   const clubOpen = await prisma.trainingSlot.create({
     data: {
-      title: "Séance club + box",
-      notes: "Ouverte aux membres box intéressés",
+      title: "Séance technique",
+      notes: "Positions + vitesse",
       ...slotRange(3, 18),
-      capacity: 12,
       coachName: "Olwen Coach",
-      openToBox: true,
     },
   });
 
@@ -532,9 +511,7 @@ async function main() {
     data: {
       title: "Force squats",
       ...slotRange(-4, 19),
-      capacity: 10,
       coachName: "Olwen Coach",
-      openToBox: false,
     },
   });
 

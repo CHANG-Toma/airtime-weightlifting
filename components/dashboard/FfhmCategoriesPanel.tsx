@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import type { getFfhmCategoriesReference } from "@/lib/data/ffhm-reference";
@@ -42,19 +42,13 @@ export function FfhmCategoriesPanel({
   const [ageGroup, setAgeGroup] = useState(
     () => weightRows[0]?.ageGroup ?? "",
   );
-
-  useEffect(() => {
-    if (weightRows.length === 0) {
-      setAgeGroup("");
-      return;
-    }
-    if (!weightRows.some((row) => row.ageGroup === ageGroup)) {
-      setAgeGroup(weightRows[0]!.ageGroup);
-    }
-  }, [weightRows, ageGroup]);
+  const effectiveAgeGroup = weightRows.some((row) => row.ageGroup === ageGroup)
+    ? ageGroup
+    : (weightRows[0]?.ageGroup ?? "");
 
   const selectedWeights =
-    weightRows.find((row) => row.ageGroup === ageGroup)?.categories ?? [];
+    weightRows.find((row) => row.ageGroup === effectiveAgeGroup)
+      ?.categories ?? [];
 
   const hasData =
     data.meta.ok && (data.age.length > 0 || data.weight.length > 0);
@@ -155,7 +149,7 @@ export function FfhmCategoriesPanel({
                   </span>
                   <select
                     className={selectClassName}
-                    value={ageGroup}
+                    value={effectiveAgeGroup}
                     onChange={(event) => setAgeGroup(event.target.value)}
                   >
                     {weightRows.map((row) => (

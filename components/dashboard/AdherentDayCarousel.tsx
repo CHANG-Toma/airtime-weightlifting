@@ -31,13 +31,17 @@ export function AdherentDayCarousel({
 }: AdherentDayCarouselProps) {
   const copy = dashboardCopy.adherent;
   const scrollerRef = useRef<HTMLUListElement>(null);
+  const blocksKey = blocks.map((block) => block.id).join("|");
   const [active, setActive] = useState(0);
+  const [seenBlocksKey, setSeenBlocksKey] = useState(blocksKey);
+  if (blocksKey !== seenBlocksKey) {
+    setSeenBlocksKey(blocksKey);
+    setActive(0);
+  }
 
   useEffect(() => {
-    setActive(0);
-    const node = scrollerRef.current;
-    if (node) node.scrollTo({ left: 0 });
-  }, [blocks]);
+    scrollerRef.current?.scrollTo({ left: 0 });
+  }, [blocksKey]);
 
   useEffect(() => {
     const node = scrollerRef.current;

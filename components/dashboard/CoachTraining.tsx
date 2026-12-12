@@ -377,21 +377,15 @@ export function CoachTraining({
                     className="rounded-2xl border border-border bg-background p-4 transition-shadow hover:shadow-[0_12px_32px_-24px_rgba(26,43,74,0.5)]"
                     style={{ animationDelay: `${index * 60}ms` }}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="truncate text-lg font-medium text-ink">
-                          {slot.title}
-                        </h3>
-                        <p className="mt-1 text-sm text-muted">
-                          {formatSlotWhen(slot.startsAt, slot.endsAt)}
-                        </p>
-                        <p className="mt-1 text-sm text-muted">
-                          {copy.coach} {slot.coachName}
-                          {slot.openToBox ? ` · ${copy.openBox}` : ""}
-                        </p>
-                      </div>
-                      <p className="shrink-0 rounded-full bg-navy/10 px-2.5 py-1 text-xs font-medium text-navy">
-                        {slot._count.reservations}/{slot.capacity}
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-medium text-ink">
+                        {slot.title}
+                      </h3>
+                      <p className="mt-1 text-sm text-muted">
+                        {formatSlotWhen(slot.startsAt, slot.endsAt)}
+                      </p>
+                      <p className="mt-1 text-sm text-muted">
+                        {copy.coach} {slot.coachName}
                       </p>
                     </div>
 
