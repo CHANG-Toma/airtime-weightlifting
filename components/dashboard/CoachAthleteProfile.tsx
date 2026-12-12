@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AthleteInviteCard } from "@/components/dashboard/AthleteInviteCard";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatDate, formatKg } from "@/components/dashboard/format";
 import {
@@ -149,25 +150,32 @@ export function CoachAthleteProfile({ data }: { data: Data }) {
 
       <div role="tabpanel" className="min-h-[12rem]">
         {tab === "profile" ? (
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Info label="Email" value={athlete.email} />
-            <Info label="Catégorie" value={athlete.weightCategory} />
-            <Info
-              label="Poids"
-              value={
-                athlete.bodyWeightKg != null
-                  ? `${athlete.bodyWeightKg} kg`
-                  : null
-              }
+          <div className="flex flex-col gap-4">
+            <AthleteInviteCard
+              userId={athlete.id}
+              inviteSentAt={athlete.inviteSentAt}
+              firstLoginAt={athlete.firstLoginAt}
             />
-            <Info label="Licence FFHM" value={athlete.ffhmLicence} />
-            {athlete.guardianContact ? (
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Info label="Email" value={athlete.email} />
+              <Info label="Catégorie" value={athlete.weightCategory} />
               <Info
-                label="Représentant légal"
-                value={athlete.guardianContact}
+                label="Poids"
+                value={
+                  athlete.bodyWeightKg != null
+                    ? `${athlete.bodyWeightKg} kg`
+                    : null
+                }
               />
-            ) : null}
-          </dl>
+              <Info label="Licence FFHM" value={athlete.ffhmLicence} />
+              {athlete.guardianContact ? (
+                <Info
+                  label="Représentant légal"
+                  value={athlete.guardianContact}
+                />
+              ) : null}
+            </dl>
+          </div>
         ) : null}
 
         {tab === "stats" ? (

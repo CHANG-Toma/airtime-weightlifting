@@ -197,6 +197,18 @@ export const dashboardCopy = {
     viewStats: "Ouvrir",
     edit: "Modifier",
   },
+  athleteInvite: {
+    title: "Accès app",
+    pending: "Pas encore d'accès. Envoie le lien de première connexion.",
+    sent: "Invitation envoyée le",
+    active: "Accès activé le",
+    send: "Envoyer l'accès",
+    resend: "Renvoyer l'accès",
+    sending: "Envoi…",
+  },
+  inviteAccept: {
+    title: "Activation de l'accès",
+  },
   athleteStats: {
     title: "Profil athlète",
     support: "Profil, stats de charges, compétitions et entraînement.",
