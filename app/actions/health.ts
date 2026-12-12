@@ -32,7 +32,7 @@ export async function updateAthleteHealth(
   const target = await prisma.user.findFirst({
     where: {
       id: input.userId,
-      role: { in: [Role.ADHERENT, Role.BOX] },
+      role: Role.ADHERENT,
     },
     select: { id: true },
   });

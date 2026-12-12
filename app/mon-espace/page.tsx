@@ -15,9 +15,7 @@ export const metadata: Metadata = {
 
 export default async function MonEspacePage() {
   const session = await getSession();
-  if (session?.role === Role.ADHERENT || session?.role === Role.BOX) {
-    redirect("/dashboard/adherent");
-  }
+  if (session?.role === Role.ADHERENT) redirect("/dashboard/adherent");
   if (session) redirect("/dashboard/coach");
 
   return (

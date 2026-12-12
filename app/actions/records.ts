@@ -19,7 +19,7 @@ export async function updatePersonalMax(
 ): Promise<RecordActionState> {
   let session;
   try {
-    session = await requireSession([Role.ADHERENT, Role.BOX]);
+    session = await requireSession([Role.ADHERENT]);
   } catch {
     redirect("/mon-espace");
   }

@@ -24,7 +24,7 @@ export async function updateAdherentFfhmProfile(
 ): Promise<FfhmProfileActionState> {
   let session;
   try {
-    session = await requireSession([Role.ADHERENT, Role.BOX]);
+    session = await requireSession([Role.ADHERENT]);
   } catch {
     return { ok: false, message: "Reconnecte-toi pour enregistrer." };
   }

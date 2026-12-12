@@ -7,8 +7,6 @@ export const espaceCopy = {
   demoDisabled: "Connexion démo désactivée sur cet environnement.",
   demoAdherent: "Entrer comme adhérent",
   demoCoach: "Entrer comme coach",
-  demoBox: "Entrer comme membre box",
   demoAdherentHint: "Léa Haltéro - adherent@airtime.local",
   demoCoachHint: "Olwen Coach - coach@airtime.local",
-  demoBoxHint: "Box démo - box@airtime.local",
 } as const;

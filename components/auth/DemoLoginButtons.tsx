@@ -21,15 +21,6 @@ const buttons = [
     hintClassName:
       "mt-0.5 font-sans text-[0.7rem] normal-case tracking-normal opacity-70",
   },
-  {
-    kind: "box" as const,
-    label: espaceCopy.demoBox,
-    hint: espaceCopy.demoBoxHint,
-    className:
-      "inline-flex h-12 w-full flex-col items-center justify-center border border-border bg-transparent px-5 font-display text-xs uppercase tracking-[0.14em] text-ink transition-colors hover:border-navy hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy",
-    hintClassName:
-      "mt-0.5 font-sans text-[0.7rem] normal-case tracking-normal text-muted",
-  },
 ] as const;
 
 /** Formulaires natifs : marche même si le JS client est bloqué (téléphone / LAN). */

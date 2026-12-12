@@ -264,18 +264,6 @@ export async function getAdherentDashboard(userId: string) {
     sessionsLast30Days,
   });
 
-  const openSlots = await prisma.trainingSlot.findMany({
-    where: {
-      startsAt: { gte: new Date() },
-    },
-    include: {
-      reservations: { select: { userId: true } },
-      _count: { select: { reservations: true } },
-    },
-    orderBy: { startsAt: "asc" },
-    take: 8,
-  });
-
   const calendarFrom = startOfDay(today);
   calendarFrom.setDate(calendarFrom.getDate() - 45);
   const calendarTo = endOfDay(today);
@@ -351,20 +339,9 @@ export async function getAdherentDashboard(userId: string) {
     strength,
     sessionsThisWeek,
     prediction,
-    isBox: user.role === Role.BOX,
     todayWorkout,
     trainingCalendar,
     movementStats,
-    openSlots: openSlots.map((slot) => ({
-      id: slot.id,
-      title: slot.title,
-      notes: slot.notes,
-      startsAt: slot.startsAt,
-      endsAt: slot.endsAt,
-      coachName: slot.coachName,
-      reserved: slot._count.reservations,
-      alreadyBooked: slot.reservations.some((r) => r.userId === userId),
-    })),
     nextCompetition: nextEntry
       ? {
           name: nextEntry.competition.name,
@@ -401,7 +378,7 @@ function isWithinWeek(date: Date | null | undefined) {
 }
 
 export async function getCoachOverview() {
-  const [athletes, recentSessions, competitions, entryTestsPassed, publicCount] =
+  const [athletes, recentSessions, competitions, publicCount] =
     await Promise.all([
       loadAthletesWithRecords(),
       prisma.trainingSession.findMany({
@@ -412,15 +389,14 @@ export async function getCoachOverview() {
         orderBy: { date: "desc" },
         take: 8,
       }),
-    prisma.competition.findMany({
-      where: { date: { gte: new Date() } },
-      include: {
-        _count: { select: { entries: true } },
-      },
-      orderBy: { date: "asc" },
-      take: 5,
-    }),
-      prisma.entryTest.count({ where: { status: "PASSED" } }),
+      prisma.competition.findMany({
+        where: { date: { gte: new Date() } },
+        include: {
+          _count: { select: { entries: true } },
+        },
+        orderBy: { date: "asc" },
+        take: 5,
+      }),
       prisma.publicResult.count(),
     ]);
 
@@ -525,8 +501,6 @@ export async function getCoachOverview() {
           ? 0
           : Math.round((activeThisWeek / athletes.length) * 100),
       adoptionTarget: 80,
-      conversionCount: entryTestsPassed,
-      conversionTarget: 10,
       predictionStatus: publicCount > 0 ? "prototype" : "pending-data",
       predictionTargetErrorPct: 5,
       publicResultsCount: publicCount,
@@ -573,28 +547,6 @@ export async function getPublicResultsPreview() {
     }),
   ]);
   return { count, latest, matched };
-}
-
-export async function getBoxConversionBoard() {
-  const [boxMembers, tests, slots] = await Promise.all([
-    prisma.user.findMany({
-      where: { role: Role.BOX },
-      orderBy: { name: "asc" },
-    }),
-    prisma.entryTest.findMany({
-      include: { user: { select: { id: true, name: true, email: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    }),
-    prisma.trainingSlot.findMany({
-      where: { startsAt: { gte: new Date() } },
-      include: { _count: { select: { reservations: true } } },
-      orderBy: { startsAt: "asc" },
-      take: 10,
-    }),
-  ]);
-
-  return { boxMembers, tests, slots };
 }
 
 export async function getCoachAthletes() {

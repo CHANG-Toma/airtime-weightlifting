@@ -13,7 +13,7 @@ export default async function AdherentLayout({
 }) {
   const session = await getSession();
   if (!session) redirect("/mon-espace");
-  if (session.role !== Role.ADHERENT && session.role !== Role.BOX) {
+  if (session.role !== Role.ADHERENT) {
     redirect("/dashboard/coach");
   }
 
