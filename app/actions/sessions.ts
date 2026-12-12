@@ -135,6 +135,19 @@ export async function scoreWorkoutBlock(
     return { ok: false, message: "Bloc introuvable." };
   }
 
+  // Box members must have reserved the slot; club adherents may score freely.
+  if (session.role === Role.BOX) {
+    const reservation = await prisma.reservation.findUnique({
+      where: {
+        slotId_userId: { slotId: block.slotId, userId: session.id },
+      },
+      select: { id: true },
+    });
+    if (!reservation) {
+      return { ok: false, message: "Réserve ce créneau avant de noter." };
+    }
+  }
+
   const day = new Date(block.slot.startsAt);
   day.setHours(12, 0, 0, 0);
 

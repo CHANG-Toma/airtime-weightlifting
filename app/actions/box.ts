@@ -42,7 +42,13 @@ export async function markEntryTestPassed(formData: FormData) {
   const testId = String(formData.get("testId") ?? "");
   if (!testId) return;
 
-  const test = await prisma.entryTest.update({
+  const existing = await prisma.entryTest.findUnique({
+    where: { id: testId },
+    select: { id: true, userId: true, user: { select: { role: true } } },
+  });
+  if (!existing || existing.user.role !== Role.BOX) return;
+
+  await prisma.entryTest.update({
     where: { id: testId },
     data: {
       status: EntryTestStatus.PASSED,
@@ -51,7 +57,7 @@ export async function markEntryTestPassed(formData: FormData) {
   });
 
   await prisma.user.update({
-    where: { id: test.userId },
+    where: { id: existing.userId },
     data: { role: Role.ADHERENT },
   });
 
@@ -73,20 +79,43 @@ export async function reserveSlot(
   const slotId = String(formData.get("slotId") ?? "");
   if (!slotId) return { ok: false, message: "Créneau introuvable." };
 
-  const slot = await prisma.trainingSlot.findUnique({
-    where: { id: slotId },
-    include: { _count: { select: { reservations: true } } },
-  });
-  if (!slot) return { ok: false, message: "Créneau introuvable." };
-  if (slot._count.reservations >= slot.capacity) {
-    return { ok: false, message: "Créneau complet." };
-  }
-
   try {
-    await prisma.reservation.create({
-      data: { slotId, userId: session.id },
+    await prisma.$transaction(async (tx) => {
+      const slot = await tx.trainingSlot.findUnique({
+        where: { id: slotId },
+        include: { _count: { select: { reservations: true } } },
+      });
+      if (!slot) {
+        throw new Error("NOT_FOUND");
+      }
+      if (session.role === Role.BOX && !slot.openToBox) {
+        throw new Error("BOX_FORBIDDEN");
+      }
+      if (slot._count.reservations >= slot.capacity) {
+        throw new Error("FULL");
+      }
+
+      await tx.reservation.create({
+        data: { slotId, userId: session.id },
+      });
     });
-  } catch {
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code: unknown }).code)
+        : null;
+    const message =
+      error instanceof Error ? error.message : code === "P2002" ? "DUPLICATE" : "";
+
+    if (message === "NOT_FOUND") {
+      return { ok: false, message: "Créneau introuvable." };
+    }
+    if (message === "BOX_FORBIDDEN") {
+      return { ok: false, message: "Créneau réservé au club." };
+    }
+    if (message === "FULL") {
+      return { ok: false, message: "Créneau complet." };
+    }
     return { ok: false, message: "Déjà réservé sur ce créneau." };
   }
 

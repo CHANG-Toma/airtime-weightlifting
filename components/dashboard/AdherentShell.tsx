@@ -23,7 +23,11 @@ export function AdherentShell({ userName, children }: AdherentShellProps) {
         className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--navy)_14%,transparent),_transparent_70%)]"
       />
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-52 flex-col border-r border-border bg-surface md:flex">
+      {/* suppressHydrationWarning: preview/extensions may inject layout styles on fixed chrome */}
+      <aside
+        suppressHydrationWarning
+        className="fixed inset-y-0 left-0 z-40 hidden w-52 flex-col border-r border-border bg-surface md:flex"
+      >
         <div className="shrink-0 border-b border-border px-4 py-4">
           <Link
             href="/"

@@ -10,13 +10,9 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-export async function generateMetadata({ params }: PageProps) {
-  const { id } = await params;
-  const data = await getCompetitionSession(id);
+export async function generateMetadata() {
   return {
-    title: data
-      ? `${dashboardCopy.sessionPage.title} · ${data.competition.name}`
-      : dashboardCopy.sessionPage.title,
+    title: dashboardCopy.sessionPage.title,
     robots: { index: false, follow: false },
   };
 }

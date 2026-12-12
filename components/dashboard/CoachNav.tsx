@@ -92,6 +92,7 @@ export function CoachBottomNav() {
   return (
     <nav
       aria-label="Navigation admin"
+      suppressHydrationWarning
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1">
