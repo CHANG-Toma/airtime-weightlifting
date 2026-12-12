@@ -29,6 +29,17 @@ export async function updateAthleteHealth(
     return { ok: false, message: "Dates invalides." };
   }
 
+  const target = await prisma.user.findFirst({
+    where: {
+      id: input.userId,
+      role: { in: [Role.ADHERENT, Role.BOX] },
+    },
+    select: { id: true },
+  });
+  if (!target) {
+    return { ok: false, message: "Adhérent introuvable." };
+  }
+
   const membershipPaid = formData.get("membershipPaid") === "on";
 
   await prisma.athleteProfile.upsert({

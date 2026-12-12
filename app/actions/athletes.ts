@@ -104,6 +104,17 @@ export async function updateAthlete(
     };
   }
 
+  const target = await prisma.user.findFirst({
+    where: {
+      id: userId,
+      role: { in: [Role.ADHERENT, Role.BOX] },
+    },
+    select: { id: true },
+  });
+  if (!target) {
+    return { ok: false, message: "Adhérent introuvable." };
+  }
+
   const emailTaken = await prisma.user.findFirst({
     where: { email: input.email, NOT: { id: userId } },
   });

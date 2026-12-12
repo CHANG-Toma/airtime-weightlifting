@@ -1,5 +1,6 @@
 import { loginAsDemo } from "@/app/actions/auth";
 import { espaceCopy } from "@/components/auth/copy";
+import { isDemoLoginEnabled } from "@/lib/auth/demo";
 
 const buttons = [
   {
@@ -33,6 +34,16 @@ const buttons = [
 
 /** Formulaires natifs : marche même si le JS client est bloqué (téléphone / LAN). */
 export function DemoLoginButtons() {
+  if (!isDemoLoginEnabled()) {
+    return (
+      <div className="animate-rise animate-rise-delay-2 mt-10 border-t border-border pt-8">
+        <p className="text-sm leading-relaxed text-muted">
+          {espaceCopy.demoDisabled}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="animate-rise animate-rise-delay-2 mt-10 flex flex-col gap-3 border-t border-border pt-8">
       <p className="font-display text-xs uppercase tracking-[0.14em] text-ink">
