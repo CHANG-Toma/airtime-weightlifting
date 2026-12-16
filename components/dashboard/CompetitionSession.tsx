@@ -161,6 +161,8 @@ export function CompetitionSession({ data }: { data: Data }) {
           callingQueue={data.callingQueue}
           liveVotes={data.liveVotes}
           sessionPhase={data.sessionPhase}
+          resultHoldActive={data.resultHoldActive}
+          resultHoldSuccess={data.competition.resultHoldSuccess}
         />
       ) : null}
     </div>

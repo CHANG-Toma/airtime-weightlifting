@@ -10,7 +10,9 @@ import {
   weightFieldFor,
 } from "@/lib/competitions/bar-weight";
 import type { CallingEntry } from "@/lib/competitions/calling-order";
+import { clearExpiredResultHold } from "@/lib/competitions/clear-result-hold";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import { applyEntryResultAndRecords } from "@/lib/competitions/results";
 import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
 import { pickNextLifter } from "@/lib/competitions/session-phase";
@@ -58,10 +60,18 @@ export async function callNextLifter(formData: FormData) {
   const competitionId = String(formData.get("competitionId") ?? "");
   if (!competitionId) return;
 
+  await clearExpiredResultHold(competitionId);
+
   const competition = await prisma.competition.findUnique({
     where: { id: competitionId },
   });
   if (!competition) return;
+
+  // Attendre la fin de l’affichage résultat (athlète quitte le plateau).
+  if (isResultHoldActive(competition.resultHoldUntil)) {
+    revalidateSession(competitionId);
+    return;
+  }
 
   // Ne pas re-appeler si un chrono tourne déjà.
   if (competition.liveClockStartedAt && competition.liveEntryId) {
@@ -101,6 +111,11 @@ export async function callNextLifter(formData: FormData) {
       liveEntryId: next.entryId,
       liveClockStartedAt: new Date(),
       barFloorKg: Math.max(fresh?.barFloorKg ?? 0, next.weight),
+      resultHoldUntil: null,
+      resultHoldLift: null,
+      resultHoldAttempt: null,
+      resultHoldSuccess: null,
+      resultHoldWeight: null,
     },
   });
 

@@ -1,13 +1,13 @@
-import type { CallingEntry } from "@/lib/competitions/calling-order";
+import { weightFieldFor } from "@/lib/competitions/bar-weight";
+import { resultHoldEndsAt } from "@/lib/competitions/result-hold";
 import {
   attemptOkField,
   type AttemptLift,
   type AttemptNumber,
 } from "@/lib/competitions/results";
-import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import { prisma } from "@/lib/db";
 
-/** Enregistre Bon/Nul, +1 progression, coupe le chrono. */
+/** Enregistre Bon/Nul, +1 progression, coupe le chrono, garde l’athlète à l’écran un moment. */
 export async function applyAttemptDecision(options: {
   entryId: string;
   lift: AttemptLift;
@@ -15,6 +15,8 @@ export async function applyAttemptDecision(options: {
   success: boolean;
 }) {
   const field = attemptOkField[options.lift][options.attempt];
+  const weightField = weightFieldFor(options.lift, options.attempt);
+
   const entry = await prisma.competitionEntry.update({
     where: { id: options.entryId },
     data: {
@@ -23,33 +25,21 @@ export async function applyAttemptDecision(options: {
     },
   });
 
-  await prisma.competitionJudgeVote.deleteMany({
-    where: {
-      entryId: options.entryId,
-      lift: options.lift,
-      attempt: options.attempt,
-    },
-  });
+  const weight = Number(entry[weightField] ?? 0);
 
   await prisma.competition.update({
     where: { id: entry.competitionId },
     data: {
       liveClockStartedAt: null,
-      // Après l’essai, l’athlète n’est plus “appelé” jusqu’au prochain call.
-      liveEntryId: null,
+      // Garde liveEntryId : TV montre encore le résultat.
+      liveEntryId: entry.id,
+      resultHoldUntil: resultHoldEndsAt(),
+      resultHoldLift: options.lift,
+      resultHoldAttempt: options.attempt,
+      resultHoldSuccess: options.success,
+      resultHoldWeight: Number.isFinite(weight) ? weight : null,
     },
   });
-
-  const presentEntries = (await prisma.competitionEntry.findMany({
-    where: {
-      competitionId: entry.competitionId,
-      present: true,
-      status: { in: ["REGISTERED", "COMPLETED"] },
-    },
-    include: { user: { select: { name: true } } },
-  })) as CallingEntry[];
-
-  await syncCompetitionSessionPhase(entry.competitionId, presentEntries);
 
   return entry;
 }

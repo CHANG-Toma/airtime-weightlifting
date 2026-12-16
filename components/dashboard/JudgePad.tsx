@@ -52,6 +52,23 @@ export function JudgePad({
     () => data.focus ?? (entry ? nextLiveAttempt(entry) : null),
     [data.focus, entry],
   );
+  const attemptKey = entry
+    ? `${entry.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${data.competition.liveClockStartedAt ?? "hold"}`
+    : "none";
+
+  // Ne pas bloquer le pad avec un `decided` d’un essai précédent (useActionState).
+  const [decidedForAttempt, setDecidedForAttempt] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setDecidedForAttempt(null);
+  }, [attemptKey]);
+
+  useEffect(() => {
+    if (state.decided) setDecidedForAttempt(attemptKey);
+  }, [state.decided, state.message, attemptKey]);
+
   const lights = buildJudgeLights(data.votes);
   const myVote =
     seat == null
@@ -60,6 +77,8 @@ export function JudgePad({
           (vote: { judgeIndex: number; success: boolean }) =>
             vote.judgeIndex === seat,
         )?.success ?? null);
+  const attemptDecided =
+    focus?.ok != null || decidedForAttempt === attemptKey;
 
   function chooseSeat(next: JudgeSlot) {
     window.localStorage.setItem(STORAGE_KEY, String(next));
@@ -124,7 +143,24 @@ export function JudgePad({
         </button>
       </header>
 
-      {!entry || !data.competition.liveClockStartedAt || !focus || focus.weight == null ? (
+      {data.resultHoldActive && entry && focus && focus.weight != null ? (
+        <section className="rounded-3xl border border-border bg-surface p-5 text-center">
+          <h2 className="font-display text-3xl uppercase tracking-tight text-ink">
+            {entry.user.name}
+          </h2>
+          <p
+            className={`mt-4 font-display text-4xl uppercase tracking-tight ${
+              focus.ok ? "text-emerald-600" : "text-red-600"
+            }`}
+          >
+            {copy.decided}
+          </p>
+          <p className="mt-2 font-display text-5xl tracking-tight text-ink">
+            {focus.weight}
+            <span className="ml-1 text-xl text-muted">{copy.kg}</span>
+          </p>
+        </section>
+      ) : !entry || !data.competition.liveClockStartedAt || !focus || focus.weight == null ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted">
           {data.nextUp
             ? `${copy.empty} · ${dashboardCopy.displayBoard.nextUp}: ${data.nextUp.name}`
@@ -162,10 +198,10 @@ export function JudgePad({
             </ul>
           </section>
 
-          {focus.ok != null || state.decided ? (
+          {attemptDecided ? (
             <p
               className={`rounded-2xl px-4 py-4 text-center text-base font-medium ${
-                (focus.ok ?? state.message.includes("Bon"))
+                (focus?.ok ?? state.message.includes("Bon"))
                   ? "bg-emerald-50 text-emerald-800"
                   : "bg-red-50 text-red-800"
               }`}
@@ -202,14 +238,20 @@ export function JudgePad({
             </form>
           )}
 
-          {state.message && state.ok ? (
-            <p className="text-center text-sm text-navy" role="status">
-              {myVote != null ? copy.voted : state.message}
-            </p>
-          ) : null}
           {state.message && !state.ok ? (
             <p className="text-center text-sm text-red-700" role="status">
               {state.message}
+            </p>
+          ) : null}
+          {state.message &&
+          state.ok &&
+          (decidedForAttempt === attemptKey || myVote != null) ? (
+            <p className="text-center text-sm text-navy" role="status">
+              {state.decided
+                ? state.message
+                : myVote != null
+                  ? copy.voted
+                  : state.message}
             </p>
           ) : null}
         </>

@@ -1,4 +1,5 @@
 import type { CallingEntry } from "@/lib/competitions/calling-order";
+import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import {
   resolveSessionPhase,
   SESSION_PAUSE_SECONDS,
@@ -27,6 +28,7 @@ export async function syncCompetitionSessionPhase(
       sessionPhaseKey: true,
       liveEntryId: true,
       liveClockStartedAt: true,
+      resultHoldUntil: true,
     },
   });
   if (!competition) {
@@ -40,6 +42,17 @@ export async function syncCompetitionSessionPhase(
 
   let pauseEndsAt = competition.sessionPauseEndsAt;
   let phase = resolveSessionPhase(entries, pauseEndsAt);
+
+  // Pendant l’affichage résultat, ne pas démarrer la pause ni virer l’athlète.
+  if (isResultHoldActive(competition.resultHoldUntil)) {
+    return {
+      phase,
+      pauseEndsAt,
+      phaseKey: competition.sessionPhaseKey ?? phase.key,
+      barFloorReset: false,
+    };
+  }
+
   const data: {
     sessionPauseEndsAt?: Date | null;
     sessionPhaseKey?: string;

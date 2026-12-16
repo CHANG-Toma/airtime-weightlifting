@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
 import { resolveJudgeMajority } from "@/lib/competitions/judge-majority";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
 import { prisma } from "@/lib/db";
 
@@ -50,6 +51,10 @@ export async function submitJudgeVote(
   });
   if (!competition) {
     return { ok: false, message: "Compétition introuvable." };
+  }
+
+  if (isResultHoldActive(competition.resultHoldUntil)) {
+    return { ok: false, message: "Résultat en cours d’affichage." };
   }
 
   if (!competition.liveClockStartedAt || !competition.liveEntryId) {
