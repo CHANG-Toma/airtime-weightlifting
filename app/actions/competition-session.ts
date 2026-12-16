@@ -30,6 +30,7 @@ function revalidateSession(competitionId: string, userId?: string) {
   revalidatePath("/dashboard/coach/competitions");
   revalidatePath(`/dashboard/coach/competitions/${competitionId}/seance`);
   revalidatePath(`/affichage/${competitionId}`);
+  revalidatePath(`/juge/${competitionId}`);
   if (userId) revalidatePath(`/dashboard/coach/adherents/${userId}`);
 }
 
@@ -121,6 +122,10 @@ export async function markAttempt(formData: FormData) {
   const entry = await prisma.competitionEntry.update({
     where: { id: entryId },
     data: { [field]: successRaw === "true" },
+  });
+
+  await prisma.competitionJudgeVote.deleteMany({
+    where: { entryId, lift, attempt },
   });
 
   revalidateSession(entry.competitionId, entry.userId);

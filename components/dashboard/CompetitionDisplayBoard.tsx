@@ -9,6 +9,7 @@ import {
   WARNING_AT_SECONDS,
 } from "@/lib/competitions/attempt-clock";
 import { warmBoardAudio } from "@/lib/competitions/board-tone";
+import { buildJudgeLights } from "@/lib/competitions/judge-majority";
 import {
   listLiveAttempts,
   nextLiveAttempt,
@@ -40,13 +41,20 @@ function isConsecutiveAfterMiss(
   return previous?.ok === false;
 }
 
-function RefereeLights({ ok }: { ok: boolean | null }) {
-  const tone =
-    ok === true
-      ? "bg-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.55)]"
-      : ok === false
-        ? "bg-red-500 shadow-[0_0_24px_rgba(239,68,68,0.55)]"
-        : "bg-white/15";
+function RefereeLights({
+  ok,
+  votes,
+}: {
+  ok: boolean | null;
+  votes: Array<{ judgeIndex: number; success: boolean }>;
+}) {
+  const lights =
+    ok == null
+      ? buildJudgeLights(votes)
+      : ([1, 2, 3] as const).map((judgeIndex) => ({
+          judgeIndex,
+          success: ok,
+        }));
 
   return (
     <div
@@ -59,14 +67,22 @@ function RefereeLights({ ok }: { ok: boolean | null }) {
             : dashboardCopy.displayBoard.waiting
       }
     >
-      {[1, 2, 3].map((n) => (
-        <div key={n} className="flex flex-col items-center gap-2">
-          <span className={`size-4 rounded-full sm:size-5 ${tone}`} />
-          <span className="font-display text-xs tracking-[0.14em] text-white/45">
-            {n}
-          </span>
-        </div>
-      ))}
+      {lights.map((light) => {
+        const tone =
+          light.success === true
+            ? "bg-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.55)]"
+            : light.success === false
+              ? "bg-red-500 shadow-[0_0_24px_rgba(239,68,68,0.55)]"
+              : "bg-white/15";
+        return (
+          <div key={light.judgeIndex} className="flex flex-col items-center gap-2">
+            <span className={`size-4 rounded-full sm:size-5 ${tone}`} />
+            <span className="font-display text-xs tracking-[0.14em] text-white/45">
+              {light.judgeIndex}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -77,8 +93,8 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
   const entry = data.entry;
 
   const focus = useMemo(
-    () => (entry ? nextLiveAttempt(entry) : null),
-    [entry],
+    () => data.focus ?? (entry ? nextLiveAttempt(entry) : null),
+    [data.focus, entry],
   );
 
   const clockSeconds = useMemo(() => {
@@ -188,7 +204,7 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
             </div>
           </div>
 
-          <RefereeLights ok={focus?.ok ?? null} />
+          <RefereeLights ok={focus?.ok ?? null} votes={data.votes} />
 
           <p className="font-display text-2xl uppercase tracking-[0.16em] text-white/80 sm:text-3xl md:text-4xl">
             {liftLabel ?? copy.waiting}

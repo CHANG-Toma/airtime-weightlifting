@@ -13,10 +13,16 @@ import {
   computeCompetitionTotal,
 } from "@/lib/analysis/prediction";
 import {
+  ATTEMPT_SECONDS,
+  attemptClockDuration,
+} from "@/lib/competitions/attempt-clock";
+import { warmBoardAudio } from "@/lib/competitions/board-tone";
+import {
   listLiveAttempts,
   nextLiveAttempt,
   type LiveAttemptFocus,
 } from "@/lib/competitions/live-attempt";
+import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
 
 type Entry = {
   id: string;
@@ -49,14 +55,28 @@ function statusDot(ok: boolean | null, hasWeight: boolean) {
   return "bg-navy/25 ring-2 ring-navy/40";
 }
 
+function isConsecutiveAfterMiss(
+  entry: Entry,
+  focus: NonNullable<ReturnType<typeof nextLiveAttempt>>,
+) {
+  if (focus.attempt <= 1) return false;
+  const previous = listLiveAttempts(entry).find(
+    (attempt) =>
+      attempt.lift === focus.lift && attempt.attempt === focus.attempt - 1,
+  );
+  return previous?.ok === false;
+}
+
 export function SessionAttemptBoard({
   competitionId,
   entries,
   liveEntryId,
+  liveVotes = [],
 }: {
   competitionId: string;
   entries: Entry[];
   liveEntryId: string | null;
+  liveVotes?: Array<{ judgeIndex: number; success: boolean }>;
 }) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
@@ -73,6 +93,45 @@ export function SessionAttemptBoard({
     () => (selected ? nextLiveAttempt(selected) : null),
     [selected],
   );
+
+  const clockSeconds = useMemo(() => {
+    if (!selected || !focus) return ATTEMPT_SECONDS;
+    return attemptClockDuration({
+      sameAthleteConsecutiveAfterMiss: isConsecutiveAfterMiss(selected, focus),
+    });
+  }, [selected, focus]);
+
+  const attemptKey = selected
+    ? `${selected.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${focus?.weight ?? "-"}:${clockSeconds}`
+    : "none";
+
+  const [secondsLeft, setSecondsLeft] = useState(clockSeconds);
+  const clockActive = Boolean(
+    selected && focus && focus.weight != null && focus.ok == null,
+  );
+
+  useEffect(() => {
+    warmBoardAudio();
+  }, []);
+
+  useEffect(() => {
+    setSecondsLeft(clockSeconds);
+  }, [attemptKey, clockSeconds]);
+
+  useEffect(() => {
+    if (!clockActive) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev <= 0 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [attemptKey, clockActive]);
+
+  useAttemptClockTones({
+    active: clockActive,
+    secondsLeft,
+    clockSeconds,
+    attemptKey,
+  });
 
   useEffect(() => {
     if (!selectedId || selectedId === liveEntryId) return;
@@ -126,17 +185,44 @@ export function SessionAttemptBoard({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2">
         <p className="text-sm text-muted">{copy.stepLiveHint}</p>
-        <a
-          href={`/affichage/${competitionId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={copy.openDisplayHint}
-          className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-4 text-sm font-medium text-navy"
-        >
-          {copy.openDisplay}
-        </a>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            title={copy.openDisplayHint}
+            onClick={() => {
+              warmBoardAudio();
+              window.open(
+                `/affichage/${competitionId}`,
+                "_blank",
+                "noopener,noreferrer",
+              );
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
+          >
+            {copy.openDisplay}
+          </button>
+          <button
+            type="button"
+            title={copy.openJudgesHint}
+            onClick={() => {
+              window.open(
+                `/juge/${competitionId}`,
+                "_blank",
+                "noopener,noreferrer",
+              );
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
+          >
+            {copy.openJudges}
+          </button>
+        </div>
+        {focus && focus.weight != null && focus.ok == null ? (
+          <p className="text-center text-xs text-muted">
+            {copy.judgesWaiting(liveVotes.length)}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -225,12 +311,15 @@ export function SessionAttemptBoard({
               <span className="ml-1 text-lg text-muted">kg</span>
             </p>
 
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
+              {copy.coachOverride}
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => judge(true)}
-                className="inline-flex h-16 items-center justify-center rounded-2xl bg-navy text-lg font-medium text-white disabled:opacity-60"
+                className="inline-flex h-14 items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
               >
                 {copy.good}
               </button>
@@ -238,7 +327,7 @@ export function SessionAttemptBoard({
                 type="button"
                 disabled={pending}
                 onClick={() => judge(false)}
-                className="inline-flex h-16 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-lg font-medium text-ink disabled:opacity-60"
+                className="inline-flex h-14 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-base font-medium text-ink disabled:opacity-60"
               >
                 {copy.noLift}
               </button>

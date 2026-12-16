@@ -1,5 +1,6 @@
 import { Exercise, Role } from "@prisma/client";
 import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
+import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import {
   buildNearbyClubFilters,
   getNearbyCompetitionsCatalog,
@@ -631,6 +632,22 @@ export async function getCompetitionSession(competitionId: string) {
     (entry) => entry.status === "REGISTERED" || entry.status === "COMPLETED",
   );
 
+  const presentEntries = liveEntries.filter((entry) => entry.present === true);
+  const focused =
+    presentEntries.find((entry) => entry.id === competition.liveEntryId) ??
+    presentEntries[0] ??
+    null;
+  const focus = focused ? nextLiveAttempt(focused) : null;
+  const votes =
+    focused && focus && focus.weight != null
+      ? await loadLiveJudgeVotes({
+          competitionId,
+          entryId: focused.id,
+          lift: focus.lift,
+          attempt: focus.attempt,
+        })
+      : [];
+
   return {
     competition: {
       id: competition.id,
@@ -640,11 +657,30 @@ export async function getCompetitionSession(competitionId: string) {
       liveEntryId: competition.liveEntryId,
     },
     entries: liveEntries,
-    presentEntries: liveEntries.filter((entry) => entry.present === true),
+    presentEntries,
+    liveVotes: votes,
   };
 }
 
-/** Affichage TV salle : athlète live + essai en cours. */
+async function loadLiveJudgeVotes(options: {
+  competitionId: string;
+  entryId: string;
+  lift: string;
+  attempt: number;
+}) {
+  return prisma.competitionJudgeVote.findMany({
+    where: {
+      competitionId: options.competitionId,
+      entryId: options.entryId,
+      lift: options.lift,
+      attempt: options.attempt,
+    },
+    select: { judgeIndex: true, success: true },
+    orderBy: { judgeIndex: "asc" },
+  });
+}
+
+/** Affichage TV salle : athlète live + essai en cours + votes juges. */
 export async function getCompetitionDisplay(competitionId: string) {
   const session = await getCompetitionSession(competitionId);
   if (!session) return null;
@@ -655,12 +691,30 @@ export async function getCompetitionDisplay(competitionId: string) {
     present.find((entry) => entry.status !== "COMPLETED") ??
     present[0] ??
     null;
+  const focus = focused ? nextLiveAttempt(focused) : null;
 
   return {
     competition: session.competition,
     entry: focused,
     presentCount: present.length,
+    focus,
+    votes:
+      focused && focused.id === session.competition.liveEntryId
+        ? session.liveVotes
+        : focused && focus && focus.weight != null
+          ? await loadLiveJudgeVotes({
+              competitionId,
+              entryId: focused.id,
+              lift: focus.lift,
+              attempt: focus.attempt,
+            })
+          : [],
   };
+}
+
+/** Pupitre juge : même état live, sans auth coach. */
+export async function getCompetitionJudgePanel(competitionId: string) {
+  return getCompetitionDisplay(competitionId);
 }
 
 export async function getCoachCompetitions() {

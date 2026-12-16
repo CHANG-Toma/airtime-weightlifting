@@ -156,8 +156,9 @@ model Competition {
   liveEntryId   String?   @unique
   createdAt     DateTime  @default(now())
 
-  entries   CompetitionEntry[]
-  liveEntry CompetitionEntry?  @relation("CompetitionLiveEntry", fields: [liveEntryId], references: [id], onDelete: SetNull)
+  entries    CompetitionEntry[]
+  liveEntry  CompetitionEntry?  @relation("CompetitionLiveEntry", fields: [liveEntryId], references: [id], onDelete: SetNull)
+  judgeVotes CompetitionJudgeVote[]
 }
 
 model CompetitionEntry {
@@ -186,12 +187,32 @@ model CompetitionEntry {
   resultTotal   Float?
   createdAt     DateTime    @default(now())
 
-  competition    Competition  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  liveDisplayFor Competition? @relation("CompetitionLiveEntry")
+  competition    Competition            @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  liveDisplayFor Competition?           @relation("CompetitionLiveEntry")
+  judgeVotes     CompetitionJudgeVote[]
 
   @@unique([competitionId, userId])
   @@index([userId])
+}
+
+/** Vote live d’un juge (1–3) sur un essai. Majorité 2/3 → décision. */
+model CompetitionJudgeVote {
+  id            String   @id @default(cuid())
+  competitionId String
+  entryId       String
+  lift          String
+  attempt       Int
+  judgeIndex    Int
+  success       Boolean
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  competition Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  entry       CompetitionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, lift, attempt, judgeIndex])
+  @@index([competitionId, entryId])
 }
 
 model TrainingSlot {
