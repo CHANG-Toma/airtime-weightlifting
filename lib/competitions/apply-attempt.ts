@@ -1,8 +1,10 @@
+import type { CallingEntry } from "@/lib/competitions/calling-order";
 import {
   attemptOkField,
   type AttemptLift,
   type AttemptNumber,
 } from "@/lib/competitions/results";
+import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import { prisma } from "@/lib/db";
 
 /** Enregistre Bon/Nul, +1 progression, coupe le chrono. */
@@ -37,6 +39,17 @@ export async function applyAttemptDecision(options: {
       liveEntryId: null,
     },
   });
+
+  const presentEntries = (await prisma.competitionEntry.findMany({
+    where: {
+      competitionId: entry.competitionId,
+      present: true,
+      status: { in: ["REGISTERED", "COMPLETED"] },
+    },
+    include: { user: { select: { name: true } } },
+  })) as CallingEntry[];
+
+  await syncCompetitionSessionPhase(entry.competitionId, presentEntries);
 
   return entry;
 }

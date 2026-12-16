@@ -1,11 +1,9 @@
 import { Exercise, Role } from "@prisma/client";
 import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
-import {
-  listCallingCandidates,
-  sortCallingOrder,
-  type CallingEntry,
-} from "@/lib/competitions/calling-order";
+import type { CallingEntry } from "@/lib/competitions/calling-order";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import { listPhaseCallingQueue } from "@/lib/competitions/session-phase";
+import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import {
   buildNearbyClubFilters,
   getNearbyCompetitionsCatalog,
@@ -638,26 +636,39 @@ export async function getCompetitionSession(competitionId: string) {
   );
 
   const presentEntries = liveEntries.filter((entry) => entry.present === true);
-  const focused =
-    presentEntries.find((entry) => entry.id === competition.liveEntryId) ??
-    null;
-  const focus =
-    focused && competition.liveClockStartedAt
-      ? nextLiveAttempt(focused)
+
+  const callingEntries = presentEntries as CallingEntry[];
+  const synced = await syncCompetitionSessionPhase(
+    competition.id,
+    callingEntries,
+  );
+  const { phase, queue: callingQueue } = listPhaseCallingQueue(
+    callingEntries,
+    synced.pauseEndsAt,
+  );
+
+  const liveEntryId =
+    phase.kind === "lift" ? competition.liveEntryId : null;
+  const liveClockStartedAt =
+    phase.kind === "lift" ? competition.liveClockStartedAt : null;
+
+  const focusedLive =
+    liveEntryId == null
+      ? null
+      : (presentEntries.find((entry) => entry.id === liveEntryId) ?? null);
+  const focusLive =
+    focusedLive && liveClockStartedAt
+      ? nextLiveAttempt(focusedLive)
       : null;
-  const votes =
-    focused && focus && focus.weight != null
+  const liveVotes =
+    focusedLive && focusLive && focusLive.weight != null
       ? await loadLiveJudgeVotes({
           competitionId,
-          entryId: focused.id,
-          lift: focus.lift,
-          attempt: focus.attempt,
+          entryId: focusedLive.id,
+          lift: focusLive.lift,
+          attempt: focusLive.attempt,
         })
       : [];
-
-  const callingQueue = sortCallingOrder(
-    listCallingCandidates(presentEntries as CallingEntry[]),
-  );
 
   return {
     competition: {
@@ -665,13 +676,16 @@ export async function getCompetitionSession(competitionId: string) {
       name: competition.name,
       date: competition.date,
       location: competition.location,
-      liveEntryId: competition.liveEntryId,
-      liveClockStartedAt: competition.liveClockStartedAt,
+      liveEntryId,
+      liveClockStartedAt,
       barFloorKg: competition.barFloorKg,
+      sessionPauseEndsAt: synced.pauseEndsAt,
+      sessionPhaseKey: synced.phaseKey,
     },
+    sessionPhase: phase,
     entries: liveEntries,
     presentEntries,
-    liveVotes: votes,
+    liveVotes,
     callingQueue,
   };
 }
@@ -713,6 +727,7 @@ export async function getCompetitionDisplay(competitionId: string) {
     focus,
     votes: session.liveVotes,
     nextUp,
+    sessionPhase: session.sessionPhase,
   };
 }
 
