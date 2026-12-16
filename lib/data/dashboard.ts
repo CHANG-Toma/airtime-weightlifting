@@ -1,7 +1,9 @@
 import { Exercise, Role } from "@prisma/client";
 import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
 import type { CallingEntry } from "@/lib/competitions/calling-order";
+import { clearExpiredResultHold } from "@/lib/competitions/clear-result-hold";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import { listPhaseCallingQueue } from "@/lib/competitions/session-phase";
 import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import {
@@ -617,6 +619,8 @@ export async function getCoachTrainingBoard() {
 }
 
 export async function getCompetitionSession(competitionId: string) {
+  await clearExpiredResultHold(competitionId);
+
   const competition = await prisma.competition.findUnique({
     where: { id: competitionId },
     include: {
@@ -647,19 +651,43 @@ export async function getCompetitionSession(competitionId: string) {
     synced.pauseEndsAt,
   );
 
+  const holding = isResultHoldActive(competition.resultHoldUntil);
   const liveEntryId =
-    phase.kind === "lift" ? competition.liveEntryId : null;
+    holding || phase.kind === "lift" ? competition.liveEntryId : null;
   const liveClockStartedAt =
-    phase.kind === "lift" ? competition.liveClockStartedAt : null;
+    phase.kind === "lift" && !holding
+      ? competition.liveClockStartedAt
+      : null;
 
   const focusedLive =
     liveEntryId == null
       ? null
       : (presentEntries.find((entry) => entry.id === liveEntryId) ?? null);
-  const focusLive =
-    focusedLive && liveClockStartedAt
-      ? nextLiveAttempt(focusedLive)
+
+  const holdLift =
+    competition.resultHoldLift === "snatch" ||
+    competition.resultHoldLift === "cleanJerk"
+      ? competition.resultHoldLift
       : null;
+  const holdAttempt =
+    competition.resultHoldAttempt === 1 ||
+    competition.resultHoldAttempt === 2 ||
+    competition.resultHoldAttempt === 3
+      ? competition.resultHoldAttempt
+      : null;
+
+  const focusLive =
+    holding && focusedLive && holdLift && holdAttempt
+      ? {
+          lift: holdLift,
+          attempt: holdAttempt,
+          weight: competition.resultHoldWeight,
+          ok: competition.resultHoldSuccess,
+        }
+      : focusedLive && liveClockStartedAt
+        ? nextLiveAttempt(focusedLive)
+        : null;
+
   const liveVotes =
     focusedLive && focusLive && focusLive.weight != null
       ? await loadLiveJudgeVotes({
@@ -681,8 +709,12 @@ export async function getCompetitionSession(competitionId: string) {
       barFloorKg: competition.barFloorKg,
       sessionPauseEndsAt: synced.pauseEndsAt,
       sessionPhaseKey: synced.phaseKey,
+      resultHoldUntil: competition.resultHoldUntil,
+      resultHoldSuccess: competition.resultHoldSuccess,
     },
     sessionPhase: phase,
+    resultHoldActive: holding,
+    focus: focusLive,
     entries: liveEntries,
     presentEntries,
     liveVotes,
@@ -717,17 +749,19 @@ export async function getCompetitionDisplay(competitionId: string) {
     session.presentEntries.find(
       (entry) => entry.id === session.competition.liveEntryId,
     ) ?? null;
-  const focus = focused ? nextLiveAttempt(focused) : null;
-  const nextUp = session.callingQueue[0] ?? null;
+  const nextUp = session.resultHoldActive
+    ? null
+    : (session.callingQueue[0] ?? null);
 
   return {
     competition: session.competition,
     entry: focused,
     presentCount: session.presentEntries.length,
-    focus,
+    focus: session.focus,
     votes: session.liveVotes,
     nextUp,
     sessionPhase: session.sessionPhase,
+    resultHoldActive: session.resultHoldActive,
   };
 }
 

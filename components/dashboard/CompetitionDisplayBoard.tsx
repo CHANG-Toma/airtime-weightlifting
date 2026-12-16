@@ -81,13 +81,8 @@ function RefereeLights({
   ok: boolean | null;
   votes: Array<{ judgeIndex: number; success: boolean }>;
 }) {
-  const lights =
-    ok == null
-      ? buildJudgeLights(votes)
-      : ([1, 2, 3] as const).map((judgeIndex) => ({
-          judgeIndex,
-          success: ok,
-        }));
+  // Toujours les vrais votes individuels (pas de forçage des 3 voyants).
+  const lights = buildJudgeLights(votes);
 
   return (
     <div
@@ -240,7 +235,39 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
         </p>
       </header>
 
-      {sessionPhase.kind === "pause" ? (
+      {data.resultHoldActive && entry ? (
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-between gap-3 overflow-hidden px-5 py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-8">
+          <div className="flex w-full shrink-0 flex-col items-center gap-1">
+            <h1 className="max-w-[20ch] text-center font-display text-[clamp(1.75rem,5.5vw,3.75rem)] uppercase leading-none tracking-tight text-[#f5d76e]">
+              {entry.user.name}
+            </h1>
+            <p className="font-display text-[clamp(0.95rem,2.2vw,1.5rem)] uppercase tracking-[0.16em] text-white">
+              {liftLabel ?? copy.waiting}
+              <span className="mx-2 text-white/40">·</span>
+              {copy.attempt} {focus?.attempt ?? "—"}
+            </p>
+          </div>
+
+          <p
+            className={`font-display text-[clamp(3rem,14vw,8rem)] uppercase leading-none tracking-tight ${
+              focus?.ok === true ? "text-emerald-400" : "text-red-500"
+            }`}
+          >
+            {focus?.ok === true ? copy.validated : copy.failed}
+          </p>
+
+          <p className="font-display text-[clamp(2.5rem,8vw,5rem)] tabular-nums leading-none text-white">
+            {weightReady ? focus.weight : "—"}
+            <span className="ml-2 align-top font-sans text-[clamp(1rem,2vw,1.5rem)] text-white/60">
+              {copy.kg}
+            </span>
+          </p>
+
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <RefereeLights ok={focus?.ok ?? null} votes={data.votes} />
+          </div>
+        </main>
+      ) : sessionPhase.kind === "pause" ? (
         <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="font-display text-[clamp(2rem,6vw,4rem)] uppercase tracking-tight text-white">
             {copy.pauseTitle}

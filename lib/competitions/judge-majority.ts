@@ -5,10 +5,15 @@ export type JudgeVoteView = {
   success: boolean | null;
 };
 
-/** Majorité 2/3 : blanc ou rouge. Sinon encore en cours. */
+/**
+ * Décision seulement quand les 3 juges ont voté.
+ * Majorité 2/3 : blanc → validé, rouge → manqué (les voyants restent individuels).
+ */
 export function resolveJudgeMajority(
   votes: Array<{ judgeIndex: number; success: boolean }>,
 ): boolean | null {
+  if (votes.length < 3) return null;
+
   let white = 0;
   let red = 0;
   for (const vote of votes) {

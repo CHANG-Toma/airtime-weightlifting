@@ -162,6 +162,12 @@ model Competition {
   sessionPauseEndsAt DateTime?
   /** Phase live : women:snatch | men:snatch | pause | women:cleanJerk | men:cleanJerk | done */
   sessionPhaseKey    String?
+  /** Affichage résultat juges jusqu’à cette heure (athlète reste à l’écran). */
+  resultHoldUntil    DateTime?
+  resultHoldLift     String?
+  resultHoldAttempt  Int?
+  resultHoldSuccess  Boolean?
+  resultHoldWeight   Float?
   createdAt     DateTime  @default(now())
 
   entries    CompetitionEntry[]

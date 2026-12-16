@@ -105,6 +105,8 @@ export function SessionAttemptBoard({
   callingQueue,
   liveVotes = [],
   sessionPhase,
+  resultHoldActive = false,
+  resultHoldSuccess = null,
 }: {
   competitionId: string;
   entries: Entry[];
@@ -113,6 +115,8 @@ export function SessionAttemptBoard({
   callingQueue: CallingCandidate[];
   liveVotes?: Array<{ judgeIndex: number; success: boolean }>;
   sessionPhase: SessionPhase;
+  resultHoldActive?: boolean;
+  resultHoldSuccess?: boolean | null;
 }) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
@@ -129,6 +133,8 @@ export function SessionAttemptBoard({
   const nextInQueue = callingQueue[0] ?? null;
   const inPause = sessionPhase.kind === "pause";
   const phaseDone = sessionPhase.kind === "done";
+  const canCallNext =
+    !liveClockStartedAt && !inPause && !phaseDone && !resultHoldActive;
   const focus = useMemo(
     () => (called ? nextLiveAttempt(called) : null),
     [called],
@@ -281,7 +287,7 @@ export function SessionAttemptBoard({
           <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
             {copy.queueTitle}
           </h3>
-          {!liveClockStartedAt && !inPause && !phaseDone ? (
+          {canCallNext ? (
             <button
               type="button"
               disabled={pending || !nextInQueue}
@@ -295,6 +301,14 @@ export function SessionAttemptBoard({
               {formatTimer(secondsLeft)}
               {secondsLeft <= WARNING_AT_SECONDS ? " !" : ""}
             </p>
+          ) : resultHoldActive ? (
+            <p
+              className={`text-sm font-medium ${
+                resultHoldSuccess ? "text-emerald-700" : "text-red-600"
+              }`}
+            >
+              {resultHoldSuccess ? copy.good : copy.noLift}
+            </p>
           ) : null}
         </div>
 
@@ -302,6 +316,9 @@ export function SessionAttemptBoard({
           {phaseLabel(sessionPhase)}
           {inPause ? ` · ${formatPauseClock(pauseLeft)}` : ""}
         </p>
+        {resultHoldActive ? (
+          <p className="mt-1 text-xs text-muted">{copy.resultHold}</p>
+        ) : null}
         {inPause ? (
           <p className="mt-1 text-xs text-muted">{copy.phasePauseHint}</p>
         ) : null}
