@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { BarbellLoadVisual } from "@/components/dashboard/BarbellLoadVisual";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import {
   ATTEMPT_SECONDS,
@@ -20,13 +21,24 @@ import { site } from "@/lib/site";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getCompetitionDisplay>>>;
 
-const POLL_MS = 2000;
+const POLL_MS = 1500;
 
 function formatTimer(totalSeconds: number) {
   const safe = Math.max(0, totalSeconds);
   const minutes = Math.floor(safe / 60);
   const seconds = safe % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function secondsRemaining(
+  startedAt: Date | string | null | undefined,
+  duration: number,
+): number | null {
+  if (!startedAt) return null;
+  const started =
+    typeof startedAt === "string" ? new Date(startedAt) : startedAt;
+  const elapsed = Math.floor((Date.now() - started.getTime()) / 1000);
+  return Math.max(0, duration - elapsed);
 }
 
 function isConsecutiveAfterMiss(
@@ -91,6 +103,7 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
   const router = useRouter();
   const copy = dashboardCopy.displayBoard;
   const entry = data.entry;
+  const clockStartedAt = data.competition.liveClockStartedAt;
 
   const focus = useMemo(
     () => data.focus ?? (entry ? nextLiveAttempt(entry) : null),
@@ -105,28 +118,38 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
   }, [entry, focus]);
 
   const attemptKey = entry
-    ? `${entry.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${focus?.weight ?? "-"}:${clockSeconds}`
-    : "none";
+    ? `${entry.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${clockStartedAt}`
+    : `idle:${data.nextUp?.entryId ?? "none"}`;
 
-  const [secondsLeft, setSecondsLeft] = useState(clockSeconds);
-  const clockActive =
-    Boolean(focus && focus.weight != null && focus.ok == null);
+  const [secondsLeft, setSecondsLeft] = useState(
+    () => secondsRemaining(clockStartedAt, clockSeconds) ?? clockSeconds,
+  );
+
+  const clockActive = Boolean(
+    clockStartedAt &&
+      entry &&
+      focus &&
+      focus.weight != null &&
+      focus.ok == null,
+  );
 
   useEffect(() => {
     warmBoardAudio();
   }, []);
 
   useEffect(() => {
-    setSecondsLeft(clockSeconds);
-  }, [attemptKey, clockSeconds]);
+    setSecondsLeft(
+      secondsRemaining(clockStartedAt, clockSeconds) ?? clockSeconds,
+    );
+  }, [attemptKey, clockSeconds, clockStartedAt]);
 
   useEffect(() => {
     if (!clockActive) return;
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 0 ? 0 : prev - 1));
-    }, 1000);
+      setSecondsLeft(secondsRemaining(clockStartedAt, clockSeconds) ?? 0);
+    }, 250);
     return () => window.clearInterval(id);
-  }, [attemptKey, clockActive]);
+  }, [attemptKey, clockActive, clockSeconds, clockStartedAt]);
 
   useAttemptClockTones({
     active: clockActive,
@@ -151,7 +174,10 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
 
   const weightReady = focus?.weight != null;
   const timerUrgent =
-    secondsLeft <= WARNING_AT_SECONDS && weightReady && focus?.ok == null;
+    clockActive &&
+    secondsLeft <= WARNING_AT_SECONDS &&
+    weightReady &&
+    focus?.ok == null;
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#070b12] text-white">
@@ -169,11 +195,18 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
         </p>
       </header>
 
-      {!entry ? (
-        <div className="relative z-10 flex flex-1 items-center justify-center px-6">
+      {!entry || !clockStartedAt ? (
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-6">
           <p className="font-display text-2xl uppercase tracking-tight text-white/50 sm:text-4xl">
-            {copy.empty}
+            {copy.waitingCall}
           </p>
+          {data.nextUp ? (
+            <p className="text-center text-lg text-white/70 sm:text-2xl">
+              {copy.nextUp}: {data.nextUp.name} · {data.nextUp.weight} {copy.kg}
+            </p>
+          ) : (
+            <p className="text-white/40">{copy.empty}</p>
+          )}
         </div>
       ) : (
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-5 py-8 sm:gap-10 sm:px-10 sm:py-12">

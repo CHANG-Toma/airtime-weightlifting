@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import {
+  callNextLifter,
+  changeNextBarWeight,
   finalizeCompetitionEntry,
   markAttempt,
-  setLiveDisplayEntry,
+  type SessionActionState,
 } from "@/app/actions/competition-session";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatKg } from "@/components/dashboard/format";
-import {
-  bestLiftFromAttempts,
-  computeCompetitionTotal,
-} from "@/lib/analysis/prediction";
+import { computeCompetitionTotal } from "@/lib/analysis/prediction";
 import {
   ATTEMPT_SECONDS,
   attemptClockDuration,
+  WARNING_AT_SECONDS,
 } from "@/lib/competitions/attempt-clock";
 import { warmBoardAudio } from "@/lib/competitions/board-tone";
+import type { CallingCandidate } from "@/lib/competitions/calling-order";
 import {
   listLiveAttempts,
   nextLiveAttempt,
@@ -28,6 +29,8 @@ type Entry = {
   id: string;
   status: string;
   resultTotal: number | null;
+  lotNumber: number | null;
+  progression: number;
   snatch1: number | null;
   snatch2: number | null;
   snatch3: number | null;
@@ -43,16 +46,11 @@ type Entry = {
   user: { name: string };
 };
 
+const barInitial: SessionActionState = { ok: false, message: "" };
+
 function liftLabel(lift: LiveAttemptFocus["lift"]) {
   const copy = dashboardCopy.sessionPage;
   return lift === "snatch" ? copy.snatch : copy.cleanJerk;
-}
-
-function statusDot(ok: boolean | null, hasWeight: boolean) {
-  if (!hasWeight) return "bg-border";
-  if (ok === true) return "bg-navy";
-  if (ok === false) return "bg-ink/35";
-  return "bg-navy/25 ring-2 ring-navy/40";
 }
 
 function isConsecutiveAfterMiss(
@@ -67,47 +65,67 @@ function isConsecutiveAfterMiss(
   return previous?.ok === false;
 }
 
+function secondsRemaining(
+  startedAt: Date | string | null,
+  duration: number,
+): number | null {
+  if (!startedAt) return null;
+  const started = typeof startedAt === "string" ? new Date(startedAt) : startedAt;
+  const elapsed = Math.floor((Date.now() - started.getTime()) / 1000);
+  return Math.max(0, duration - elapsed);
+}
+
 export function SessionAttemptBoard({
   competitionId,
   entries,
   liveEntryId,
+  liveClockStartedAt,
+  callingQueue,
   liveVotes = [],
 }: {
   competitionId: string;
   entries: Entry[];
   liveEntryId: string | null;
+  liveClockStartedAt: Date | string | null;
+  callingQueue: CallingCandidate[];
   liveVotes?: Array<{ judgeIndex: number; success: boolean }>;
 }) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
-  const [selectedId, setSelectedId] = useState(
-    liveEntryId && entries.some((e) => e.id === liveEntryId)
-      ? liveEntryId
-      : (entries[0]?.id ?? ""),
+  const [barState, barAction, barPending] = useActionState(
+    changeNextBarWeight,
+    barInitial,
   );
 
-  const selected =
-    entries.find((e) => e.id === selectedId) ?? entries[0] ?? null;
-
+  const called =
+    entries.find((entry) => entry.id === liveEntryId) ?? null;
+  const nextInQueue = callingQueue[0] ?? null;
   const focus = useMemo(
-    () => (selected ? nextLiveAttempt(selected) : null),
-    [selected],
+    () => (called ? nextLiveAttempt(called) : null),
+    [called],
   );
 
   const clockSeconds = useMemo(() => {
-    if (!selected || !focus) return ATTEMPT_SECONDS;
+    if (!called || !focus) return ATTEMPT_SECONDS;
     return attemptClockDuration({
-      sameAthleteConsecutiveAfterMiss: isConsecutiveAfterMiss(selected, focus),
+      sameAthleteConsecutiveAfterMiss: isConsecutiveAfterMiss(called, focus),
     });
-  }, [selected, focus]);
+  }, [called, focus]);
 
-  const attemptKey = selected
-    ? `${selected.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${focus?.weight ?? "-"}:${clockSeconds}`
+  const attemptKey = called
+    ? `${called.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${liveClockStartedAt}`
     : "none";
 
-  const [secondsLeft, setSecondsLeft] = useState(clockSeconds);
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    secondsRemaining(liveClockStartedAt, clockSeconds) ?? clockSeconds,
+  );
+
   const clockActive = Boolean(
-    selected && focus && focus.weight != null && focus.ok == null,
+    liveClockStartedAt &&
+      called &&
+      focus &&
+      focus.weight != null &&
+      focus.ok == null,
   );
 
   useEffect(() => {
@@ -115,16 +133,20 @@ export function SessionAttemptBoard({
   }, []);
 
   useEffect(() => {
-    setSecondsLeft(clockSeconds);
-  }, [attemptKey, clockSeconds]);
+    setSecondsLeft(
+      secondsRemaining(liveClockStartedAt, clockSeconds) ?? clockSeconds,
+    );
+  }, [attemptKey, clockSeconds, liveClockStartedAt]);
 
   useEffect(() => {
     if (!clockActive) return;
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 0 ? 0 : prev - 1));
-    }, 1000);
+      setSecondsLeft(
+        secondsRemaining(liveClockStartedAt, clockSeconds) ?? 0,
+      );
+    }, 250);
     return () => window.clearInterval(id);
-  }, [attemptKey, clockActive]);
+  }, [attemptKey, clockActive, clockSeconds, liveClockStartedAt]);
 
   useAttemptClockTones({
     active: clockActive,
@@ -133,44 +155,14 @@ export function SessionAttemptBoard({
     attemptKey,
   });
 
-  useEffect(() => {
-    if (!selectedId || selectedId === liveEntryId) return;
-    const formData = new FormData();
-    formData.set("competitionId", competitionId);
-    formData.set("entryId", selectedId);
-    startTransition(() => setLiveDisplayEntry(formData));
-  }, [competitionId, liveEntryId, selectedId]);
-
   if (entries.length === 0) {
     return <p className="text-sm text-muted">{copy.noPresent}</p>;
   }
 
-  if (!selected) return null;
-
-  const attempts = listLiveAttempts(selected);
-  const hasAnyBar = attempts.some((a) => a.weight != null);
-  const allJudged =
-    hasAnyBar &&
-    attempts.filter((a) => a.weight != null).every((a) => a.ok != null);
-  const liveTotal = computeCompetitionTotal(
-    [selected.snatch1, selected.snatch2, selected.snatch3],
-    [selected.cleanJerk1, selected.cleanJerk2, selected.cleanJerk3],
-    [selected.snatch1Ok, selected.snatch2Ok, selected.snatch3Ok],
-    [selected.cleanJerk1Ok, selected.cleanJerk2Ok, selected.cleanJerk3Ok],
-  );
-  const bestSnatch = bestLiftFromAttempts(
-    [selected.snatch1, selected.snatch2, selected.snatch3],
-    [selected.snatch1Ok, selected.snatch2Ok, selected.snatch3Ok],
-  );
-  const bestCj = bestLiftFromAttempts(
-    [selected.cleanJerk1, selected.cleanJerk2, selected.cleanJerk3],
-    [selected.cleanJerk1Ok, selected.cleanJerk2Ok, selected.cleanJerk3Ok],
-  );
-
   function judge(success: boolean) {
-    if (!focus || focus.weight == null) return;
+    if (!called || !focus || focus.weight == null) return;
     const formData = new FormData();
-    formData.set("entryId", selected!.id);
+    formData.set("entryId", called.id);
     formData.set("lift", focus.lift);
     formData.set("attempt", String(focus.attempt));
     formData.set("success", success ? "true" : "false");
@@ -178,10 +170,34 @@ export function SessionAttemptBoard({
   }
 
   function finalize() {
+    if (!called) return;
     const formData = new FormData();
-    formData.set("entryId", selected!.id);
+    formData.set("entryId", called.id);
     startTransition(() => finalizeCompetitionEntry(formData));
   }
+
+  function callNext() {
+    const formData = new FormData();
+    formData.set("competitionId", competitionId);
+    startTransition(() => callNextLifter(formData));
+  }
+
+  const liveTotal = called
+    ? computeCompetitionTotal(
+        [called.snatch1, called.snatch2, called.snatch3],
+        [called.cleanJerk1, called.cleanJerk2, called.cleanJerk3],
+        [called.snatch1Ok, called.snatch2Ok, called.snatch3Ok],
+        [called.cleanJerk1Ok, called.cleanJerk2Ok, called.cleanJerk3Ok],
+      )
+    : null;
+
+  const editTarget =
+    called && liveClockStartedAt
+      ? called
+      : nextInQueue
+        ? entries.find((entry) => entry.id === nextInQueue.entryId) ?? null
+        : null;
+  const editFocus = editTarget ? nextLiveAttempt(editTarget) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -218,136 +234,198 @@ export function SessionAttemptBoard({
             {copy.openJudges}
           </button>
         </div>
-        {focus && focus.weight != null && focus.ok == null ? (
-          <p className="text-center text-xs text-muted">
-            {copy.judgesWaiting(liveVotes.length)}
-          </p>
-        ) : null}
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {entries.map((entry) => {
-          const active = entry.id === selected.id;
-          const done = entry.status === "COMPLETED";
-          return (
+      <section className="rounded-3xl border border-border bg-surface p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
+            {copy.queueTitle}
+          </h3>
+          {!liveClockStartedAt ? (
             <button
-              key={entry.id}
               type="button"
-              onClick={() => setSelectedId(entry.id)}
-              className={`inline-flex h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium ${
-                active
-                  ? "bg-navy text-white"
-                  : "border border-border bg-surface text-ink"
-              }`}
+              disabled={pending || !nextInQueue}
+              onClick={callNext}
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-50"
             >
-              {entry.user.name.split(" ")[0]}
-              {done ? " ✓" : ""}
+              {copy.callNext}
             </button>
-          );
-        })}
-      </div>
-
-      <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.14em] text-navy">
-              {copy.pickAthlete}
+          ) : (
+            <p className="text-sm font-medium text-navy">
+              {formatTimer(secondsLeft)}
+              {secondsLeft <= WARNING_AT_SECONDS ? " !" : ""}
             </p>
-            <h3 className="mt-1 truncate font-display text-2xl uppercase tracking-tight text-ink">
-              {selected.user.name}
-            </h3>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted">{copy.total}</p>
-            <p className="font-display text-2xl text-ink">
-              {formatKg(selected.resultTotal ?? liveTotal)}
-            </p>
-          </div>
+          )}
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-          <div className="rounded-xl bg-background px-3 py-2">
-            <p className="text-xs text-muted">
-              {copy.best} {copy.snatch}
-            </p>
-            <p className="font-medium text-ink">{formatKg(bestSnatch)}</p>
-          </div>
-          <div className="rounded-xl bg-background px-3 py-2">
-            <p className="text-xs text-muted">
-              {copy.best} {copy.cleanJerk}
-            </p>
-            <p className="font-medium text-ink">{formatKg(bestCj)}</p>
-          </div>
-        </div>
-
-        <ul className="mt-4 flex justify-between gap-1">
-          {attempts.map((attempt) => (
-            <li key={`${attempt.lift}-${attempt.attempt}`} className="flex-1">
-              <div className="flex flex-col items-center gap-1">
-                <span
-                  className={`size-2.5 rounded-full ${statusDot(attempt.ok, attempt.weight != null)}`}
-                />
-                <span className="text-xs text-muted">
-                  {attempt.lift === "snatch" ? "A" : "EJ"}
-                  {attempt.attempt}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {!hasAnyBar ? (
-          <p className="mt-6 text-center text-sm text-muted">{copy.needBars}</p>
-        ) : focus && focus.weight != null ? (
-          <div className="mt-6">
-            <p className="text-center text-xs uppercase tracking-[0.14em] text-muted">
-              {copy.currentAttempt}
-            </p>
-            <p className="mt-2 text-center text-sm font-medium text-ink">
-              {liftLabel(focus.lift)} · {copy.attempt} {focus.attempt}
-            </p>
-            <p className="mt-1 text-center font-display text-5xl tracking-tight text-ink">
-              {focus.weight}
-              <span className="ml-1 text-lg text-muted">kg</span>
-            </p>
-
-            <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
-              {copy.coachOverride}
-            </p>
-            <div className="mt-2 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => judge(true)}
-                className="inline-flex h-14 items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
-              >
-                {copy.good}
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => judge(false)}
-                className="inline-flex h-14 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-base font-medium text-ink disabled:opacity-60"
-              >
-                {copy.noLift}
-              </button>
-            </div>
-          </div>
+        {callingQueue.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">{copy.queueEmpty}</p>
         ) : (
-          <p className="mt-6 text-center text-sm text-navy">{copy.allJudged}</p>
-        )}
-
-        {(allJudged || selected.status === "COMPLETED") && (
-          <button
-            type="button"
-            disabled={pending || selected.status === "COMPLETED"}
-            onClick={finalize}
-            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl border border-navy text-sm font-medium text-navy disabled:opacity-50"
-          >
-            {selected.status === "COMPLETED" ? copy.finalized : copy.finalize}
-          </button>
+          <ol className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border">
+            {callingQueue.slice(0, 8).map((item, index) => {
+              const active =
+                liveEntryId === item.entryId && liveClockStartedAt != null;
+              return (
+                <li
+                  key={`${item.entryId}-${item.lift}-${item.attempt}`}
+                  className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm ${
+                    active ? "bg-navy text-white" : "bg-background text-ink"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {index + 1}. {item.name}
+                      {active ? ` · ${copy.calledNow}` : ""}
+                    </p>
+                    <p
+                      className={`text-xs ${
+                        active ? "text-white/70" : "text-muted"
+                      }`}
+                    >
+                      {liftLabel(item.lift)} · {copy.attempt} {item.attempt} ·
+                      lot {item.lotNumber}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-display text-lg">
+                    {item.weight}
+                    <span className="ml-0.5 text-xs opacity-70">kg</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
+
+      {editTarget && editFocus && editFocus.weight != null && editFocus.ok == null ? (
+        <form
+          action={barAction}
+          className="rounded-3xl border border-border bg-surface p-4"
+        >
+          <input type="hidden" name="entryId" value={editTarget.id} />
+          <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
+            {copy.changeBarTitle}
+          </h3>
+          <p className="mt-1 text-sm text-muted">
+            {editTarget.user.name} · {liftLabel(editFocus.lift)} · {copy.attempt}{" "}
+            {editFocus.attempt}
+          </p>
+          <div className="mt-3 flex gap-2">
+            <input
+              name="weightKg"
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              min="1"
+              defaultValue={editFocus.weight}
+              key={`${editTarget.id}-${editFocus.lift}-${editFocus.attempt}-${editFocus.weight}`}
+              className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base text-ink"
+            />
+            <button
+              type="submit"
+              disabled={barPending}
+              className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-60"
+            >
+              {copy.changeBarSave}
+            </button>
+          </div>
+          {barState.message ? (
+            <p
+              className={`mt-2 text-sm ${
+                barState.ok ? "text-navy" : "text-red-700"
+              }`}
+              role="status"
+            >
+              {barState.message}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-muted">{copy.changeBarHint}</p>
+          )}
+        </form>
+      ) : null}
+
+      {called && focus && liveClockStartedAt ? (
+        <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.14em] text-navy">
+                {copy.calledNow}
+              </p>
+              <h3 className="mt-1 truncate font-display text-2xl uppercase tracking-tight text-ink">
+                {called.user.name}
+              </h3>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted">{copy.total}</p>
+              <p className="font-display text-2xl text-ink">
+                {formatKg(called.resultTotal ?? liveTotal)}
+              </p>
+            </div>
+          </div>
+
+          {focus.weight != null ? (
+            <div className="mt-6">
+              <p className="text-center text-sm font-medium text-ink">
+                {liftLabel(focus.lift)} · {copy.attempt} {focus.attempt}
+              </p>
+              <p className="mt-1 text-center font-display text-5xl tracking-tight text-ink">
+                {focus.weight}
+                <span className="ml-1 text-lg text-muted">kg</span>
+              </p>
+              <p className="mt-2 text-center text-xs text-muted">
+                {copy.judgesWaiting(liveVotes.length)}
+              </p>
+
+              <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
+                {copy.coachOverride}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => judge(true)}
+                  className="inline-flex h-14 items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
+                >
+                  {copy.good}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => judge(false)}
+                  className="inline-flex h-14 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-base font-medium text-ink disabled:opacity-60"
+                >
+                  {copy.noLift}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {called.status !== "COMPLETED" &&
+          listLiveAttempts(called)
+            .filter((a) => a.weight != null)
+            .every((a) => a.ok != null) ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={finalize}
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl border border-navy text-sm font-medium text-navy disabled:opacity-50"
+            >
+              {copy.finalize}
+            </button>
+          ) : null}
+        </section>
+      ) : (
+        <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+          {copy.waitCall}
+        </p>
+      )}
     </div>
   );
+}
+
+function formatTimer(totalSeconds: number) {
+  const safe = Math.max(0, totalSeconds);
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }

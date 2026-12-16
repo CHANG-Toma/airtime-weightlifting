@@ -124,9 +124,11 @@ export function JudgePad({
         </button>
       </header>
 
-      {!entry || !focus || focus.weight == null ? (
+      {!entry || !data.competition.liveClockStartedAt || !focus || focus.weight == null ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted">
-          {copy.empty}
+          {data.nextUp
+            ? `${copy.empty} · ${dashboardCopy.displayBoard.nextUp}: ${data.nextUp.name}`
+            : copy.empty}
         </p>
       ) : (
         <>
