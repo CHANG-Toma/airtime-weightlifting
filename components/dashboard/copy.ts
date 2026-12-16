@@ -433,11 +433,18 @@ export const dashboardCopy = {
     snatch: "Arraché",
     cleanJerk: "Épaulé-jeté",
     barLoad: "Chargement",
-    barLabel: (barKg: number) => `Barre ${barKg} kg + colliers`,
-    barLoadAria: (totalKg: number, barKg: number) =>
-      `Barre ${totalKg} kg, axe ${barKg} kg`,
-    barEmpty: "Barre à vide (axe + colliers).",
-    barApprox: "Approximation : ajoute un change plate si besoin.",
+    barPlatform: (platform: "men" | "women", barKg: number) =>
+      platform === "women"
+        ? `Plateau femme · barre ${barKg} kg`
+        : `Plateau homme · barre ${barKg} kg`,
+    barLoadAria: (
+      totalKg: number,
+      barKg: number,
+      platform: "men" | "women",
+    ) =>
+      `${totalKg} kg, ${platform === "women" ? "femme" : "homme"}, axe ${barKg} kg`,
+    barEmpty: "Barre à vide (axe seul).",
+    barApprox: "Approximation : total non atteignable avec les disques dispo.",
     perSide: "/ côté",
   },
   judgePad: {
