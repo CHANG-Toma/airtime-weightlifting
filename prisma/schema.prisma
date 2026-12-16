@@ -152,8 +152,12 @@ model Competition {
   date          DateTime  @db.Date
   location      String?
   entryDeadline DateTime? @db.Date
-  /** Athlète affiché sur le tableau salle (TV). */
+  /** Athlète appelé sur le plateau (TV + juges). */
   liveEntryId   String?   @unique
+  /** Début du chrono d’essai (null = pas encore appelé). */
+  liveClockStartedAt DateTime?
+  /** Plancher rising bar (kg) : la barre ne redescend jamais. */
+  barFloorKg    Float?
   createdAt     DateTime  @default(now())
 
   entries    CompetitionEntry[]
@@ -170,6 +174,10 @@ model CompetitionEntry {
   status        EntryStatus @default(DRAFT)
   /** null = pas encore noté le jour J */
   present       Boolean?
+  /** Tirage au sort (ordre d’appel critère 4). */
+  lotNumber     Int?
+  /** Nb d’essais déjà jugés (ordre d’appel critère 3). */
+  progression   Int         @default(0)
   /** Barres annoncées (kg) */
   snatch1       Float?
   snatch2       Float?

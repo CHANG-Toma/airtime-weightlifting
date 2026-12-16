@@ -317,6 +317,7 @@ async function main() {
   await prisma.sessionSet.deleteMany();
   await prisma.trainingSession.deleteMany();
   await prisma.personalRecord.deleteMany();
+  await prisma.competitionJudgeVote.deleteMany();
   await prisma.competitionEntry.deleteMany();
   await prisma.competition.deleteMany();
   await prisma.athleteProfile.deleteMany();
@@ -555,6 +556,19 @@ async function main() {
     },
   });
 
+  /** Compétition du jour : arraché en cours, ordre par charge à tester. */
+  const liveOpen = await prisma.competition.create({
+    data: {
+      name: "Open AirTime (live)",
+      date: daysFromNow(0),
+      location: "Bois-d'Arcy",
+      entryDeadline: daysAgo(1),
+      barFloorKg: 55,
+      liveEntryId: null,
+      liveClockStartedAt: null,
+    },
+  });
+
   const idf = await prisma.competition.create({
     data: {
       name: "Critérium Île-de-France",
@@ -623,6 +637,74 @@ async function main() {
         category: "71kg",
         declaredTotal: 165,
         status: EntryStatus.DRAFT,
+      },
+      // --- LIVE : passages simulés (arraché) ---
+      // Ordre attendu au 1er Appeler : Léa 55 E1 → Camille 55 E2 → Maxime 58 E1 → Julien 63 E2
+      {
+        competitionId: liveOpen.id,
+        userId: byEmail["adherent@airtime.local"].id,
+        category: "61kg",
+        declaredTotal: 162,
+        status: EntryStatus.REGISTERED,
+        present: true,
+        lotNumber: 3,
+        progression: 0,
+        snatch1: 55,
+        snatch2: 58,
+        snatch3: 60,
+        cleanJerk1: 70,
+        cleanJerk2: 73,
+        cleanJerk3: 75,
+      },
+      {
+        competitionId: liveOpen.id,
+        userId: byEmail["camille@airtime.local"].id,
+        category: "64kg",
+        declaredTotal: 155,
+        status: EntryStatus.REGISTERED,
+        present: true,
+        lotNumber: 4,
+        progression: 1,
+        snatch1: 52,
+        snatch2: 55,
+        snatch3: 57,
+        snatch1Ok: true,
+        cleanJerk1: 68,
+        cleanJerk2: 71,
+        cleanJerk3: 73,
+      },
+      {
+        competitionId: liveOpen.id,
+        userId: byEmail["maxime@airtime.local"].id,
+        category: "73kg",
+        declaredTotal: 205,
+        status: EntryStatus.REGISTERED,
+        present: true,
+        lotNumber: 2,
+        progression: 0,
+        snatch1: 58,
+        snatch2: 61,
+        snatch3: 63,
+        cleanJerk1: 78,
+        cleanJerk2: 81,
+        cleanJerk3: 84,
+      },
+      {
+        competitionId: liveOpen.id,
+        userId: byEmail["julien@airtime.local"].id,
+        category: "73kg",
+        declaredTotal: 190,
+        status: EntryStatus.REGISTERED,
+        present: true,
+        lotNumber: 1,
+        progression: 1,
+        snatch1: 60,
+        snatch2: 63,
+        snatch3: 65,
+        snatch1Ok: true,
+        cleanJerk1: 75,
+        cleanJerk2: 78,
+        cleanJerk3: 80,
       },
       {
         competitionId: idf.id,
@@ -807,7 +889,8 @@ async function main() {
   console.log({
     coach: { email: coach.email, role: coach.role },
     athletes: createdAthletes.length,
-    competitions: 4,
+    competitions: 5,
+    liveCompetition: liveOpen.name,
     publicResults: 3,
   });
 }

@@ -157,6 +157,8 @@ export function CompetitionSession({ data }: { data: Data }) {
           competitionId={data.competition.id}
           entries={data.presentEntries}
           liveEntryId={data.competition.liveEntryId}
+          liveClockStartedAt={data.competition.liveClockStartedAt}
+          callingQueue={data.callingQueue}
           liveVotes={data.liveVotes}
         />
       ) : null}

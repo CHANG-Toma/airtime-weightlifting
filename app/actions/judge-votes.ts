@@ -1,13 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  attemptOkField,
-  type AttemptLift,
-  type AttemptNumber,
-} from "@/lib/competitions/results";
+import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
 import { resolveJudgeMajority } from "@/lib/competitions/judge-majority";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
 import { prisma } from "@/lib/db";
 
 function revalidateJudgeSurfaces(competitionId: string, userId?: string) {
@@ -16,29 +13,6 @@ function revalidateJudgeSurfaces(competitionId: string, userId?: string) {
   revalidatePath(`/dashboard/coach/competitions/${competitionId}/seance`);
   revalidatePath("/dashboard/coach/competitions");
   if (userId) revalidatePath(`/dashboard/coach/adherents/${userId}`);
-}
-
-async function applyAttemptDecision(options: {
-  entryId: string;
-  lift: AttemptLift;
-  attempt: AttemptNumber;
-  success: boolean;
-}) {
-  const field = attemptOkField[options.lift][options.attempt];
-  const entry = await prisma.competitionEntry.update({
-    where: { id: options.entryId },
-    data: { [field]: options.success },
-  });
-
-  await prisma.competitionJudgeVote.deleteMany({
-    where: {
-      entryId: options.entryId,
-      lift: options.lift,
-      attempt: options.attempt,
-    },
-  });
-
-  return entry;
 }
 
 export type JudgeVoteState = {
@@ -78,9 +52,12 @@ export async function submitJudgeVote(
     return { ok: false, message: "Compétition introuvable." };
   }
 
+  if (!competition.liveClockStartedAt || !competition.liveEntryId) {
+    return { ok: false, message: "Athlète pas encore appelé." };
+  }
+
   const entry =
     competition.entries.find((item) => item.id === competition.liveEntryId) ??
-    competition.entries.find((item) => item.status !== "COMPLETED") ??
     null;
   if (!entry) {
     return { ok: false, message: "Aucun athlète en plateau." };

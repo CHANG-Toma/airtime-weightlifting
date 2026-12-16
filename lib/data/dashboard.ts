@@ -1,5 +1,10 @@
 import { Exercise, Role } from "@prisma/client";
 import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
+import {
+  listCallingCandidates,
+  sortCallingOrder,
+  type CallingEntry,
+} from "@/lib/competitions/calling-order";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import {
   buildNearbyClubFilters,
@@ -635,9 +640,11 @@ export async function getCompetitionSession(competitionId: string) {
   const presentEntries = liveEntries.filter((entry) => entry.present === true);
   const focused =
     presentEntries.find((entry) => entry.id === competition.liveEntryId) ??
-    presentEntries[0] ??
     null;
-  const focus = focused ? nextLiveAttempt(focused) : null;
+  const focus =
+    focused && competition.liveClockStartedAt
+      ? nextLiveAttempt(focused)
+      : null;
   const votes =
     focused && focus && focus.weight != null
       ? await loadLiveJudgeVotes({
@@ -648,6 +655,10 @@ export async function getCompetitionSession(competitionId: string) {
         })
       : [];
 
+  const callingQueue = sortCallingOrder(
+    listCallingCandidates(presentEntries as CallingEntry[]),
+  );
+
   return {
     competition: {
       id: competition.id,
@@ -655,10 +666,13 @@ export async function getCompetitionSession(competitionId: string) {
       date: competition.date,
       location: competition.location,
       liveEntryId: competition.liveEntryId,
+      liveClockStartedAt: competition.liveClockStartedAt,
+      barFloorKg: competition.barFloorKg,
     },
     entries: liveEntries,
     presentEntries,
     liveVotes: votes,
+    callingQueue,
   };
 }
 
@@ -680,35 +694,25 @@ async function loadLiveJudgeVotes(options: {
   });
 }
 
-/** Affichage TV salle : athlète live + essai en cours + votes juges. */
+/** Affichage TV salle : athlète appelé seulement (pas de fallback). */
 export async function getCompetitionDisplay(competitionId: string) {
   const session = await getCompetitionSession(competitionId);
   if (!session) return null;
 
-  const present = session.presentEntries;
   const focused =
-    present.find((entry) => entry.id === session.competition.liveEntryId) ??
-    present.find((entry) => entry.status !== "COMPLETED") ??
-    present[0] ??
-    null;
+    session.presentEntries.find(
+      (entry) => entry.id === session.competition.liveEntryId,
+    ) ?? null;
   const focus = focused ? nextLiveAttempt(focused) : null;
+  const nextUp = session.callingQueue[0] ?? null;
 
   return {
     competition: session.competition,
     entry: focused,
-    presentCount: present.length,
+    presentCount: session.presentEntries.length,
     focus,
-    votes:
-      focused && focused.id === session.competition.liveEntryId
-        ? session.liveVotes
-        : focused && focus && focus.weight != null
-          ? await loadLiveJudgeVotes({
-              competitionId,
-              entryId: focused.id,
-              lift: focus.lift,
-              attempt: focus.attempt,
-            })
-          : [],
+    votes: session.liveVotes,
+    nextUp,
   };
 }
 

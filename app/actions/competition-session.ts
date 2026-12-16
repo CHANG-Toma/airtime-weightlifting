@@ -3,12 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
+import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
 import {
-  applyEntryResultAndRecords,
-  attemptOkField,
-  type AttemptLift,
-  type AttemptNumber,
-} from "@/lib/competitions/results";
+  computeMinNextWeight,
+  previousAttemptWeight,
+  weightFieldFor,
+} from "@/lib/competitions/bar-weight";
+import {
+  pickNextLifter,
+  type CallingEntry,
+} from "@/lib/competitions/calling-order";
+import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import { applyEntryResultAndRecords } from "@/lib/competitions/results";
+import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { parseAnnouncedBarsForm } from "@/lib/validation/forms";
@@ -34,26 +41,136 @@ function revalidateSession(competitionId: string, userId?: string) {
   if (userId) revalidatePath(`/dashboard/coach/adherents/${userId}`);
 }
 
-/** Synchronise l’athlète montré sur le tableau salle. */
-export async function setLiveDisplayEntry(formData: FormData) {
-  await requireStaff();
-
-  const competitionId = String(formData.get("competitionId") ?? "");
-  const entryId = String(formData.get("entryId") ?? "");
-  if (!competitionId || !entryId) return;
-
-  const entry = await prisma.competitionEntry.findFirst({
-    where: { id: entryId, competitionId, present: true },
-    select: { id: true },
+async function loadCallingEntries(competitionId: string) {
+  return prisma.competitionEntry.findMany({
+    where: {
+      competitionId,
+      present: true,
+      status: { in: ["REGISTERED", "COMPLETED"] },
+    },
+    include: { user: { select: { name: true } } },
+    orderBy: [{ category: "asc" }, { lotNumber: "asc" }],
   });
-  if (!entry) return;
+}
+
+/** Appelle le prochain selon l’ordre de charge → démarre le chrono. */
+export async function callNextLifter(formData: FormData) {
+  await requireStaff();
+  const competitionId = String(formData.get("competitionId") ?? "");
+  if (!competitionId) return;
+
+  const competition = await prisma.competition.findUnique({
+    where: { id: competitionId },
+  });
+  if (!competition) return;
+
+  // Ne pas re-appeler si un chrono tourne déjà.
+  if (competition.liveClockStartedAt && competition.liveEntryId) {
+    revalidateSession(competitionId);
+    return;
+  }
+
+  const entries = (await loadCallingEntries(competitionId)) as CallingEntry[];
+  const next = pickNextLifter(entries);
+  if (!next) {
+    await prisma.competition.update({
+      where: { id: competitionId },
+      data: { liveEntryId: null, liveClockStartedAt: null },
+    });
+    revalidateSession(competitionId);
+    return;
+  }
 
   await prisma.competition.update({
     where: { id: competitionId },
-    data: { liveEntryId: entry.id },
+    data: {
+      liveEntryId: next.entryId,
+      liveClockStartedAt: new Date(),
+      barFloorKg: Math.max(competition.barFloorKg ?? 0, next.weight),
+    },
   });
 
   revalidateSession(competitionId);
+}
+
+/** Change le poids du prochain essai (rising bar). */
+export async function changeNextBarWeight(
+  _prev: SessionActionState | null,
+  formData: FormData,
+): Promise<SessionActionState> {
+  await requireStaff();
+
+  const entryId = String(formData.get("entryId") ?? "");
+  const weightKg = Number(String(formData.get("weightKg") ?? "").replace(",", "."));
+  if (!entryId || !Number.isFinite(weightKg) || weightKg <= 0) {
+    return { ok: false, message: "Poids invalide." };
+  }
+
+  const entry = await prisma.competitionEntry.findUnique({
+    where: { id: entryId },
+    include: { competition: true },
+  });
+  if (!entry || entry.present !== true) {
+    return { ok: false, message: "Athlète introuvable." };
+  }
+
+  const focus = nextLiveAttempt(entry);
+  if (!focus || focus.ok != null) {
+    return { ok: false, message: "Pas d’essai à modifier." };
+  }
+
+  // Si chrono déjà sous les 30 s restantes, on bloque (final call).
+  const started = entry.competition.liveClockStartedAt;
+  if (
+    entry.competition.liveEntryId === entry.id &&
+    started
+  ) {
+    const elapsed = (Date.now() - started.getTime()) / 1000;
+    const remaining = 60 - elapsed;
+    if (remaining <= 30) {
+      return {
+        ok: false,
+        message: "Trop tard : moins de 30 s, plus de changement.",
+      };
+    }
+  }
+
+  const prev = previousAttemptWeight(
+    entry,
+    focus.lift,
+    focus.attempt as AttemptNumber,
+  );
+  const min = computeMinNextWeight({
+    barFloorKg: entry.competition.barFloorKg,
+    previousWeight: prev.weight,
+    previousOk: prev.ok,
+  });
+
+  if (weightKg + 1e-9 < min) {
+    return {
+      ok: false,
+      message: `Minimum ${min} kg (rising bar).`,
+    };
+  }
+
+  const field = weightFieldFor(focus.lift, focus.attempt as AttemptNumber);
+  await prisma.competitionEntry.update({
+    where: { id: entryId },
+    data: { [field]: weightKg },
+  });
+
+  // Si cet athlète est déjà appelé, aligne le plancher.
+  if (entry.competition.liveEntryId === entry.id) {
+    await prisma.competition.update({
+      where: { id: entry.competitionId },
+      data: {
+        barFloorKg: Math.max(entry.competition.barFloorKg ?? 0, weightKg),
+      },
+    });
+  }
+
+  revalidateSession(entry.competitionId, entry.userId);
+  return { ok: true, message: "Barre mise à jour." };
 }
 
 export async function setEntryPresence(formData: FormData) {
@@ -118,14 +235,11 @@ export async function markAttempt(formData: FormData) {
     return;
   }
 
-  const field = attemptOkField[lift][attempt];
-  const entry = await prisma.competitionEntry.update({
-    where: { id: entryId },
-    data: { [field]: successRaw === "true" },
-  });
-
-  await prisma.competitionJudgeVote.deleteMany({
-    where: { entryId, lift, attempt },
+  const entry = await applyAttemptDecision({
+    entryId,
+    lift,
+    attempt,
+    success: successRaw === "true",
   });
 
   revalidateSession(entry.competitionId, entry.userId);
