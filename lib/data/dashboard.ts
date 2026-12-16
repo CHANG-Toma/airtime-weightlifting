@@ -637,9 +637,29 @@ export async function getCompetitionSession(competitionId: string) {
       name: competition.name,
       date: competition.date,
       location: competition.location,
+      liveEntryId: competition.liveEntryId,
     },
     entries: liveEntries,
     presentEntries: liveEntries.filter((entry) => entry.present === true),
+  };
+}
+
+/** Affichage TV salle : athlète live + essai en cours. */
+export async function getCompetitionDisplay(competitionId: string) {
+  const session = await getCompetitionSession(competitionId);
+  if (!session) return null;
+
+  const present = session.presentEntries;
+  const focused =
+    present.find((entry) => entry.id === session.competition.liveEntryId) ??
+    present.find((entry) => entry.status !== "COMPLETED") ??
+    present[0] ??
+    null;
+
+  return {
+    competition: session.competition,
+    entry: focused,
+    presentCount: present.length,
   };
 }
 

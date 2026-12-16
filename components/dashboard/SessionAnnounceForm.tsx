@@ -38,10 +38,12 @@ function BarRow({
   prefix,
   label,
   defaults,
+  readOnly,
 }: {
   prefix: "snatch" | "cleanJerk";
   label: string;
   defaults: Record<string, number | null>;
+  readOnly?: boolean;
 }) {
   const copy = dashboardCopy.sessionPage;
   return (
@@ -63,7 +65,12 @@ function BarRow({
                 step="0.5"
                 min="0"
                 defaultValue={defaults[key] ?? ""}
-                className="h-12 w-full rounded-xl border border-border bg-background px-2 text-center text-base text-ink focus:border-navy focus:outline-none"
+                readOnly={readOnly}
+                className={`h-12 w-full rounded-xl border px-2 text-center text-base text-ink focus:outline-none ${
+                  readOnly
+                    ? "border-emerald-200 bg-emerald-50/60 text-ink/90"
+                    : "border-border bg-background focus:border-navy"
+                }`}
               />
             </label>
           );
@@ -95,7 +102,7 @@ export function SessionAnnounceForm({ entry }: { entry: Entry }) {
     <form
       action={action}
       className={`space-y-4 rounded-2xl border bg-surface p-4 ${
-        saved ? "border-navy/30" : "border-border"
+        saved ? "border-emerald-500/40 bg-emerald-50/40" : "border-border"
       }`}
     >
       <input type="hidden" name="entryId" value={entry.id} />
@@ -109,26 +116,49 @@ export function SessionAnnounceForm({ entry }: { entry: Entry }) {
           </p>
         </div>
         {saved ? (
-          <span className="shrink-0 rounded-full bg-navy/10 px-2.5 py-1 text-xs font-medium text-navy">
+          <span
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white"
+            role="status"
+          >
+            <span aria-hidden>✓</span>
             {copy.announceSaved}
           </span>
         ) : null}
       </div>
-      <p className="text-xs text-muted">{copy.suggested}</p>
-      <BarRow prefix="snatch" label={copy.snatch} defaults={defaults} />
-      <BarRow prefix="cleanJerk" label={copy.cleanJerk} defaults={defaults} />
+      {!saved ? (
+        <p className="text-xs text-muted">{copy.suggested}</p>
+      ) : null}
+      <BarRow
+        prefix="snatch"
+        label={copy.snatch}
+        defaults={defaults}
+        readOnly={saved}
+      />
+      <BarRow
+        prefix="cleanJerk"
+        label={copy.cleanJerk}
+        defaults={defaults}
+        readOnly={saved}
+      />
+
       {state.message && !state.ok ? (
         <p className="text-sm text-red-700" role="status">
           {state.message}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-navy text-sm font-medium text-white disabled:opacity-60"
-      >
-        {pending ? copy.announceSaving : copy.announceSave}
-      </button>
+      {saved ? (
+        <p className="text-center text-sm font-medium text-emerald-700" role="status">
+          {copy.announceSavedDetail}
+        </p>
+      ) : (
+        <button
+          type="submit"
+          disabled={pending}
+          className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-navy text-sm font-medium text-white disabled:opacity-60"
+        >
+          {pending ? copy.announceSaving : copy.announceSave}
+        </button>
+      )}
     </form>
   );
 }

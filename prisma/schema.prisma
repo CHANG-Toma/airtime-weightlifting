@@ -152,9 +152,12 @@ model Competition {
   date          DateTime  @db.Date
   location      String?
   entryDeadline DateTime? @db.Date
+  /** Athlète affiché sur le tableau salle (TV). */
+  liveEntryId   String?   @unique
   createdAt     DateTime  @default(now())
 
-  entries CompetitionEntry[]
+  entries   CompetitionEntry[]
+  liveEntry CompetitionEntry?  @relation("CompetitionLiveEntry", fields: [liveEntryId], references: [id], onDelete: SetNull)
 }
 
 model CompetitionEntry {
@@ -183,8 +186,9 @@ model CompetitionEntry {
   resultTotal   Float?
   createdAt     DateTime    @default(now())
 
-  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  competition    Competition  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  liveDisplayFor Competition? @relation("CompetitionLiveEntry")
 
   @@unique([competitionId, userId])
   @@index([userId])
