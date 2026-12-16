@@ -15,6 +15,7 @@ import {
   listLiveAttempts,
   nextLiveAttempt,
 } from "@/lib/competitions/live-attempt";
+import { inferBarPlatform } from "@/lib/competitions/plate-loading";
 import type { getCompetitionDisplay } from "@/lib/data/dashboard";
 import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
 import { site } from "@/lib/site";
@@ -196,20 +197,27 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
       </header>
 
       {!entry || !clockStartedAt ? (
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-6">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-6 py-8">
           <p className="font-display text-2xl uppercase tracking-tight text-white/50 sm:text-4xl">
             {copy.waitingCall}
           </p>
           {data.nextUp ? (
-            <p className="text-center text-lg text-white/70 sm:text-2xl">
-              {copy.nextUp}: {data.nextUp.name} · {data.nextUp.weight} {copy.kg}
-            </p>
+            <>
+              <p className="text-center text-lg text-white/70 sm:text-2xl">
+                {copy.nextUp}: {data.nextUp.name} · {data.nextUp.weight}{" "}
+                {copy.kg}
+              </p>
+              <BarbellLoadVisual
+                totalKg={data.nextUp.weight}
+                platform={data.nextUp.platform}
+              />
+            </>
           ) : (
             <p className="text-white/40">{copy.empty}</p>
           )}
         </div>
       ) : (
-        <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-5 py-8 sm:gap-10 sm:px-10 sm:py-12">
+        <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-5 py-8 sm:gap-8 sm:px-10 sm:py-12">
           <h1 className="max-w-[18ch] text-center font-display text-4xl uppercase leading-none tracking-tight text-[#f5d76e] sm:text-6xl md:text-7xl">
             {entry.user.name}
           </h1>
@@ -236,6 +244,13 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
               </p>
             </div>
           </div>
+
+          {weightReady && focus.weight != null ? (
+            <BarbellLoadVisual
+              totalKg={focus.weight}
+              platform={inferBarPlatform(entry.category)}
+            />
+          ) : null}
 
           <RefereeLights ok={focus?.ok ?? null} votes={data.votes} />
 

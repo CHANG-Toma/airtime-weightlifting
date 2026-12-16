@@ -3,6 +3,10 @@ import {
   type LiveAttemptBars,
   type LiveLift,
 } from "@/lib/competitions/live-attempt";
+import {
+  inferBarPlatform,
+  type BarPlatform,
+} from "@/lib/competitions/plate-loading";
 
 export type CallingEntry = LiveAttemptBars & {
   id: string;
@@ -10,6 +14,7 @@ export type CallingEntry = LiveAttemptBars & {
   progression: number;
   present: boolean | null;
   status: string;
+  category?: string | null;
   user: { name: string };
 };
 
@@ -21,6 +26,8 @@ export type CallingCandidate = {
   weight: number;
   lotNumber: number;
   progression: number;
+  category: string | null;
+  platform: BarPlatform;
 };
 
 /** Candidats avec un prochain essai déclaré (poids) et non jugé. */
@@ -41,6 +48,8 @@ export function listCallingCandidates(
       weight: focus.weight,
       lotNumber: entry.lotNumber ?? 9999,
       progression: entry.progression,
+      category: entry.category ?? null,
+      platform: inferBarPlatform(entry.category),
     });
   }
   return candidates;
