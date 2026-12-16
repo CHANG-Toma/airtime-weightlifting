@@ -136,7 +136,7 @@ export const dashboardCopy = {
     overview: "Accueil",
     athletes: "Adhérents",
     training: "Séances",
-    competitions: "Compètes",
+    competitions: "Compétition",
   },
   overview: {
     title: "Accueil",
@@ -199,7 +199,7 @@ export const dashboardCopy = {
     title: "Profil athlète",
     support: "Profil, stats de charges, compétitions et entraînement.",
     back: "Adhérents",
-    tabCompetition: "Compètes",
+    tabCompetition: "Compétition",
     tabTraining: "Séances",
     tabStats: "Stats",
     tabProfile: "Profil",
@@ -444,6 +444,7 @@ export const dashboardCopy = {
     healthExpires: "Santé jusqu’au",
     membershipExpires: "Cotisation jusqu’au",
     membershipPaid: "Cotisation payée",
+    membershipPaidYes: "Oui",
     membershipHint:
       "Santé et cotisation doivent couvrir le jour de la compétition.",
     dateAsFr: "Lu comme",
