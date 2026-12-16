@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   finalizeCompetitionEntry,
   markAttempt,
+  setLiveDisplayEntry,
 } from "@/app/actions/competition-session";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatKg } from "@/components/dashboard/format";
@@ -11,6 +12,11 @@ import {
   bestLiftFromAttempts,
   computeCompetitionTotal,
 } from "@/lib/analysis/prediction";
+import {
+  listLiveAttempts,
+  nextLiveAttempt,
+  type LiveAttemptFocus,
+} from "@/lib/competitions/live-attempt";
 
 type Entry = {
   id: string;
@@ -31,72 +37,9 @@ type Entry = {
   user: { name: string };
 };
 
-type Lift = "snatch" | "cleanJerk";
-type Attempt = 1 | 2 | 3;
-
-type Focus = {
-  lift: Lift;
-  attempt: Attempt;
-  weight: number | null;
-  ok: boolean | null;
-  label: string;
-};
-
-function entryAttempts(entry: Entry): Focus[] {
+function liftLabel(lift: LiveAttemptFocus["lift"]) {
   const copy = dashboardCopy.sessionPage;
-  return [
-    {
-      lift: "snatch",
-      attempt: 1,
-      weight: entry.snatch1,
-      ok: entry.snatch1Ok,
-      label: copy.snatch,
-    },
-    {
-      lift: "snatch",
-      attempt: 2,
-      weight: entry.snatch2,
-      ok: entry.snatch2Ok,
-      label: copy.snatch,
-    },
-    {
-      lift: "snatch",
-      attempt: 3,
-      weight: entry.snatch3,
-      ok: entry.snatch3Ok,
-      label: copy.snatch,
-    },
-    {
-      lift: "cleanJerk",
-      attempt: 1,
-      weight: entry.cleanJerk1,
-      ok: entry.cleanJerk1Ok,
-      label: copy.cleanJerk,
-    },
-    {
-      lift: "cleanJerk",
-      attempt: 2,
-      weight: entry.cleanJerk2,
-      ok: entry.cleanJerk2Ok,
-      label: copy.cleanJerk,
-    },
-    {
-      lift: "cleanJerk",
-      attempt: 3,
-      weight: entry.cleanJerk3,
-      ok: entry.cleanJerk3Ok,
-      label: copy.cleanJerk,
-    },
-  ];
-}
-
-function nextFocus(entry: Entry): Focus | null {
-  const attempts = entryAttempts(entry);
-  return (
-    attempts.find((a) => a.weight != null && a.ok == null) ??
-    attempts.find((a) => a.weight == null) ??
-    null
-  );
+  return lift === "snatch" ? copy.snatch : copy.cleanJerk;
 }
 
 function statusDot(ok: boolean | null, hasWeight: boolean) {
@@ -106,18 +49,38 @@ function statusDot(ok: boolean | null, hasWeight: boolean) {
   return "bg-navy/25 ring-2 ring-navy/40";
 }
 
-export function SessionAttemptBoard({ entries }: { entries: Entry[] }) {
+export function SessionAttemptBoard({
+  competitionId,
+  entries,
+  liveEntryId,
+}: {
+  competitionId: string;
+  entries: Entry[];
+  liveEntryId: string | null;
+}) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
-  const [selectedId, setSelectedId] = useState(entries[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(
+    liveEntryId && entries.some((e) => e.id === liveEntryId)
+      ? liveEntryId
+      : (entries[0]?.id ?? ""),
+  );
 
   const selected =
     entries.find((e) => e.id === selectedId) ?? entries[0] ?? null;
 
   const focus = useMemo(
-    () => (selected ? nextFocus(selected) : null),
+    () => (selected ? nextLiveAttempt(selected) : null),
     [selected],
   );
+
+  useEffect(() => {
+    if (!selectedId || selectedId === liveEntryId) return;
+    const formData = new FormData();
+    formData.set("competitionId", competitionId);
+    formData.set("entryId", selectedId);
+    startTransition(() => setLiveDisplayEntry(formData));
+  }, [competitionId, liveEntryId, selectedId]);
 
   if (entries.length === 0) {
     return <p className="text-sm text-muted">{copy.noPresent}</p>;
@@ -125,7 +88,7 @@ export function SessionAttemptBoard({ entries }: { entries: Entry[] }) {
 
   if (!selected) return null;
 
-  const attempts = entryAttempts(selected);
+  const attempts = listLiveAttempts(selected);
   const hasAnyBar = attempts.some((a) => a.weight != null);
   const allJudged =
     hasAnyBar &&
@@ -163,7 +126,18 @@ export function SessionAttemptBoard({ entries }: { entries: Entry[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">{copy.stepLiveHint}</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted">{copy.stepLiveHint}</p>
+        <a
+          href={`/affichage/${competitionId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={copy.openDisplayHint}
+          className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-4 text-sm font-medium text-navy"
+        >
+          {copy.openDisplay}
+        </a>
+      </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {entries.map((entry) => {
@@ -244,7 +218,7 @@ export function SessionAttemptBoard({ entries }: { entries: Entry[] }) {
               {copy.currentAttempt}
             </p>
             <p className="mt-2 text-center text-sm font-medium text-ink">
-              {focus.label} · {copy.attempt} {focus.attempt}
+              {liftLabel(focus.lift)} · {copy.attempt} {focus.attempt}
             </p>
             <p className="mt-1 text-center font-display text-5xl tracking-tight text-ink">
               {focus.weight}

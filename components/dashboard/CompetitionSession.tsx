@@ -153,7 +153,11 @@ export function CompetitionSession({ data }: { data: Data }) {
       ) : null}
 
       {step === "live" ? (
-        <SessionAttemptBoard entries={data.presentEntries} />
+        <SessionAttemptBoard
+          competitionId={data.competition.id}
+          entries={data.presentEntries}
+          liveEntryId={data.competition.liveEntryId}
+        />
       ) : null}
     </div>
   );

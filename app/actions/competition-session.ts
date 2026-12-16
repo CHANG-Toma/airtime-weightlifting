@@ -29,7 +29,30 @@ async function requireStaff() {
 function revalidateSession(competitionId: string, userId?: string) {
   revalidatePath("/dashboard/coach/competitions");
   revalidatePath(`/dashboard/coach/competitions/${competitionId}/seance`);
+  revalidatePath(`/affichage/${competitionId}`);
   if (userId) revalidatePath(`/dashboard/coach/adherents/${userId}`);
+}
+
+/** Synchronise l’athlète montré sur le tableau salle. */
+export async function setLiveDisplayEntry(formData: FormData) {
+  await requireStaff();
+
+  const competitionId = String(formData.get("competitionId") ?? "");
+  const entryId = String(formData.get("entryId") ?? "");
+  if (!competitionId || !entryId) return;
+
+  const entry = await prisma.competitionEntry.findFirst({
+    where: { id: entryId, competitionId, present: true },
+    select: { id: true },
+  });
+  if (!entry) return;
+
+  await prisma.competition.update({
+    where: { id: competitionId },
+    data: { liveEntryId: entry.id },
+  });
+
+  revalidateSession(competitionId);
 }
 
 export async function setEntryPresence(formData: FormData) {
