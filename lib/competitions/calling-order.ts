@@ -69,10 +69,3 @@ export function sortCallingOrder(
     return a.lotNumber - b.lotNumber;
   });
 }
-
-export function pickNextLifter(
-  entries: CallingEntry[],
-): CallingCandidate | null {
-  const sorted = sortCallingOrder(listCallingCandidates(entries));
-  return sorted[0] ?? null;
-}

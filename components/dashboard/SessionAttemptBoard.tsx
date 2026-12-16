@@ -23,6 +23,7 @@ import {
   nextLiveAttempt,
   type LiveAttemptFocus,
 } from "@/lib/competitions/live-attempt";
+import type { SessionPhase } from "@/lib/competitions/session-phase";
 import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
 
 type Entry = {
@@ -51,6 +52,27 @@ const barInitial: SessionActionState = { ok: false, message: "" };
 function liftLabel(lift: LiveAttemptFocus["lift"]) {
   const copy = dashboardCopy.sessionPage;
   return lift === "snatch" ? copy.snatch : copy.cleanJerk;
+}
+
+function phaseLabel(phase: SessionPhase): string {
+  const copy = dashboardCopy.sessionPage;
+  if (phase.kind === "pause") return copy.phasePause;
+  if (phase.kind === "done") return copy.phaseDone;
+  if (phase.platform === "women" && phase.lift === "snatch") {
+    return copy.phaseWomenSnatch;
+  }
+  if (phase.platform === "men" && phase.lift === "snatch") {
+    return copy.phaseMenSnatch;
+  }
+  if (phase.platform === "women") return copy.phaseWomenCj;
+  return copy.phaseMenCj;
+}
+
+function formatPauseClock(totalSeconds: number) {
+  const safe = Math.max(0, totalSeconds);
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function isConsecutiveAfterMiss(
@@ -82,6 +104,7 @@ export function SessionAttemptBoard({
   liveClockStartedAt,
   callingQueue,
   liveVotes = [],
+  sessionPhase,
 }: {
   competitionId: string;
   entries: Entry[];
@@ -89,6 +112,7 @@ export function SessionAttemptBoard({
   liveClockStartedAt: Date | string | null;
   callingQueue: CallingCandidate[];
   liveVotes?: Array<{ judgeIndex: number; success: boolean }>;
+  sessionPhase: SessionPhase;
 }) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
@@ -96,10 +120,15 @@ export function SessionAttemptBoard({
     changeNextBarWeight,
     barInitial,
   );
+  const [pauseLeft, setPauseLeft] = useState(
+    sessionPhase.kind === "pause" ? sessionPhase.remainingSeconds : 0,
+  );
 
   const called =
     entries.find((entry) => entry.id === liveEntryId) ?? null;
   const nextInQueue = callingQueue[0] ?? null;
+  const inPause = sessionPhase.kind === "pause";
+  const phaseDone = sessionPhase.kind === "done";
   const focus = useMemo(
     () => (called ? nextLiveAttempt(called) : null),
     [called],
@@ -155,6 +184,18 @@ export function SessionAttemptBoard({
     attemptKey,
   });
 
+  useEffect(() => {
+    if (sessionPhase.kind !== "pause") {
+      setPauseLeft(0);
+      return;
+    }
+    setPauseLeft(sessionPhase.remainingSeconds);
+    const id = window.setInterval(() => {
+      setPauseLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sessionPhase]);
+
   if (entries.length === 0) {
     return <p className="text-sm text-muted">{copy.noPresent}</p>;
   }
@@ -202,7 +243,6 @@ export function SessionAttemptBoard({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted">{copy.stepLiveHint}</p>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -241,7 +281,7 @@ export function SessionAttemptBoard({
           <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
             {copy.queueTitle}
           </h3>
-          {!liveClockStartedAt ? (
+          {!liveClockStartedAt && !inPause && !phaseDone ? (
             <button
               type="button"
               disabled={pending || !nextInQueue}
@@ -250,15 +290,27 @@ export function SessionAttemptBoard({
             >
               {copy.callNext}
             </button>
-          ) : (
+          ) : liveClockStartedAt ? (
             <p className="text-sm font-medium text-navy">
               {formatTimer(secondsLeft)}
               {secondsLeft <= WARNING_AT_SECONDS ? " !" : ""}
             </p>
-          )}
+          ) : null}
         </div>
 
-        {callingQueue.length === 0 ? (
+        <p className="mt-2 text-sm font-medium text-navy">
+          {phaseLabel(sessionPhase)}
+          {inPause ? ` · ${formatPauseClock(pauseLeft)}` : ""}
+        </p>
+        {inPause ? (
+          <p className="mt-1 text-xs text-muted">{copy.phasePauseHint}</p>
+        ) : null}
+
+        {inPause || phaseDone ? (
+          <p className="mt-3 text-sm text-muted">
+            {phaseDone ? copy.phaseDone : copy.phasePauseHint}
+          </p>
+        ) : callingQueue.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{copy.queueEmpty}</p>
         ) : (
           <ol className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border">

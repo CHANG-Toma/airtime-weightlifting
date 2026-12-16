@@ -9,13 +9,12 @@ import {
   previousAttemptWeight,
   weightFieldFor,
 } from "@/lib/competitions/bar-weight";
-import {
-  pickNextLifter,
-  type CallingEntry,
-} from "@/lib/competitions/calling-order";
+import type { CallingEntry } from "@/lib/competitions/calling-order";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import { applyEntryResultAndRecords } from "@/lib/competitions/results";
 import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
+import { pickNextLifter } from "@/lib/competitions/session-phase";
+import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { parseAnnouncedBarsForm } from "@/lib/validation/forms";
@@ -71,7 +70,17 @@ export async function callNextLifter(formData: FormData) {
   }
 
   const entries = (await loadCallingEntries(competitionId)) as CallingEntry[];
-  const next = pickNextLifter(entries);
+  const synced = await syncCompetitionSessionPhase(competitionId, entries);
+  if (synced.phase.kind !== "lift") {
+    await prisma.competition.update({
+      where: { id: competitionId },
+      data: { liveEntryId: null, liveClockStartedAt: null },
+    });
+    revalidateSession(competitionId);
+    return;
+  }
+
+  const next = pickNextLifter(entries, synced.pauseEndsAt);
   if (!next) {
     await prisma.competition.update({
       where: { id: competitionId },
@@ -81,12 +90,17 @@ export async function callNextLifter(formData: FormData) {
     return;
   }
 
+  const fresh = await prisma.competition.findUnique({
+    where: { id: competitionId },
+    select: { barFloorKg: true },
+  });
+
   await prisma.competition.update({
     where: { id: competitionId },
     data: {
       liveEntryId: next.entryId,
       liveClockStartedAt: new Date(),
-      barFloorKg: Math.max(competition.barFloorKg ?? 0, next.weight),
+      barFloorKg: Math.max(fresh?.barFloorKg ?? 0, next.weight),
     },
   });
 

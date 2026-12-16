@@ -158,6 +158,10 @@ model Competition {
   liveClockStartedAt DateTime?
   /** Plancher rising bar (kg) : la barre ne redescend jamais. */
   barFloorKg    Float?
+  /** Fin de la pause 10 min entre arraché et épaulé-jeté. */
+  sessionPauseEndsAt DateTime?
+  /** Phase live : women:snatch | men:snatch | pause | women:cleanJerk | men:cleanJerk | done */
+  sessionPhaseKey    String?
   createdAt     DateTime  @default(now())
 
   entries    CompetitionEntry[]

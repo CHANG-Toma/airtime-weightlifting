@@ -160,6 +160,7 @@ export function CompetitionSession({ data }: { data: Data }) {
           liveClockStartedAt={data.competition.liveClockStartedAt}
           callingQueue={data.callingQueue}
           liveVotes={data.liveVotes}
+          sessionPhase={data.sessionPhase}
         />
       ) : null}
     </div>
