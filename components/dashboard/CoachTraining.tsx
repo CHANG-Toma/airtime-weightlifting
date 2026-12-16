@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   deleteTrainingSlot,
   deleteWorkoutBlock,
@@ -10,6 +11,7 @@ import { WorkoutBlockForm } from "@/components/dashboard/WorkoutBlockForm";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { exerciseLabels } from "@/lib/data/dashboard";
 import type { getCoachTrainingBoard } from "@/lib/data/dashboard";
+import { useIsClient } from "@/lib/hooks/use-is-client";
 
 type Data = Awaited<ReturnType<typeof getCoachTrainingBoard>>;
 type Slot = Data["upcoming"][number];
@@ -95,6 +97,7 @@ export function CoachTraining({
 }) {
   const copy = dashboardCopy.trainingPage;
   const overlayTitleId = useId();
+  const mounted = useIsClient();
   const allSlots = useMemo(
     () => [...data.upcoming, ...data.past],
     [data.past, data.upcoming],
@@ -147,10 +150,11 @@ export function CoachTraining({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setCreateOpen(false);
     };
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
   }, [createOpen]);
@@ -462,45 +466,48 @@ export function CoachTraining({
         </div>
       </section>
 
-      {createOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-          <button
-            type="button"
-            aria-label={copy.closeOverlay}
-            className="absolute inset-0 cursor-pointer bg-ink/45 transition-opacity"
-            onClick={() => setCreateOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={overlayTitleId}
-            className="animate-day-swap relative z-10 max-h-[min(92dvh,40rem)] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6"
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <h3
-                id={overlayTitleId}
-                className="font-display text-xl uppercase tracking-tight text-ink"
-              >
-                {copy.createTitle}
-              </h3>
+      {mounted && createOpen
+        ? createPortal(
+            <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
               <button
                 type="button"
-                onClick={() => setCreateOpen(false)}
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-background hover:text-ink"
                 aria-label={copy.closeOverlay}
+                className="absolute inset-0 cursor-pointer bg-ink/45 transition-opacity"
+                onClick={() => setCreateOpen(false)}
+              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={overlayTitleId}
+                className="animate-day-swap relative z-10 max-h-[min(92dvh,40rem)] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6"
               >
-                ×
-              </button>
-            </div>
-            <TrainingSlotForm
-              key={`${createDate}-open`}
-              defaultCoach={coachName}
-              defaultDate={createDate}
-              onSuccess={() => setCreateOpen(false)}
-            />
-          </div>
-        </div>
-      ) : null}
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <h3
+                    id={overlayTitleId}
+                    className="font-display text-xl uppercase tracking-tight text-ink"
+                  >
+                    {copy.createTitle}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-background hover:text-ink"
+                    aria-label={copy.closeOverlay}
+                  >
+                    ×
+                  </button>
+                </div>
+                <TrainingSlotForm
+                  key={`${createDate}-open`}
+                  defaultCoach={coachName}
+                  defaultDate={createDate}
+                  onSuccess={() => setCreateOpen(false)}
+                />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

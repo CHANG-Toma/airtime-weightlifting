@@ -121,7 +121,6 @@ export const dashboardCopy = {
     empty: "Aucune séance à venir.",
     emptyPast: "Aucune séance passée.",
   },
-  group: "Groupe",
   alerts: "Alertes",
   recentActivity: "Activité récente",
   noRecords: "Aucun record pour l'instant.",
@@ -133,15 +132,6 @@ export const dashboardCopy = {
   closeMenu: "Fermer",
   backHome: "Site",
   seeAll: "Voir tout",
-  nav: {
-    overview: "Accueil",
-    group: "Groupe",
-    athletes: "Adhérents",
-    training: "Séances",
-    health: "Santé",
-    competitions: "Compètes",
-    imports: "FFHM",
-  },
   coachNav: {
     overview: "Accueil",
     athletes: "Adhérents",
@@ -173,10 +163,6 @@ export const dashboardCopy = {
     present: "Présent",
     absent: "Absent",
     minor: "Mineur",
-  },
-  groupPage: {
-    title: "Groupe",
-    support: "Records, présence et poids de corps pour préparer la séance.",
   },
   athletes: {
     title: "Adhérents",
@@ -491,15 +477,6 @@ export const dashboardCopy = {
     create: "Créer",
     register: "Inscrire",
     saving: "…",
-  },
-  importsPage: {
-    support: "Référentiel Scoresheet et imports résultats publics.",
-    resultsTitle: "Imports résultats",
-    resultsRule: "Noms externes = alias. Pas de doublon (externalKey).",
-    resultsImported: "Lignes importées",
-    resultsMatched: "Rapprochées club",
-    categoriesTitle: "FFHM",
-    categoriesSupport: "Âge et poids officiels. Cache 6 h.",
   },
   ffhmCategories: {
     title: "Catégories",
