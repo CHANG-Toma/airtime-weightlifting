@@ -51,7 +51,7 @@ function Section({
       <h2 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
         {title}
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+      <div className="grid items-start gap-3 sm:grid-cols-2">{children}</div>
     </section>
   );
 }
@@ -216,15 +216,18 @@ export function AthleteForm({
           defaultValue={toDateInputValue(initial?.membershipExpiresAt)}
         />
 
-        <label className="flex min-h-11 items-center gap-3 self-end rounded-xl border border-border bg-background px-3">
-          <input
-            type="checkbox"
-            name="membershipPaid"
-            defaultChecked={initial?.membershipPaid ?? false}
-            className="h-5 w-5 accent-[var(--navy)]"
-          />
-          <span className="text-sm font-medium text-ink">
-            {copy.membershipPaid}
+        <label className="block">
+          <span className={labelClass}>{copy.membershipPaid}</span>
+          <span className="mt-1.5 flex min-h-11 items-center gap-3 rounded-xl border border-border bg-background px-3">
+            <input
+              type="checkbox"
+              name="membershipPaid"
+              defaultChecked={initial?.membershipPaid ?? false}
+              className="h-5 w-5 accent-[var(--navy)]"
+            />
+            <span className="text-sm font-medium text-ink">
+              {copy.membershipPaidYes}
+            </span>
           </span>
         </label>
 
