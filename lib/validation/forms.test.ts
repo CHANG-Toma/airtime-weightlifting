@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  parseScoreWorkoutBlockForm,
-  parseTrainingSlotForm,
-} from "@/lib/validation/forms";
+import { parseTrainingSlotForm } from "@/lib/validation/forms";
 
 describe("parseTrainingSlotForm", () => {
   it("parses a valid séance without capacity or openToBox", () => {
@@ -33,23 +30,5 @@ describe("parseTrainingSlotForm", () => {
 
     const parsed = parseTrainingSlotForm(formData);
     expect(parsed.endsAt.getTime()).toBeGreaterThan(parsed.startsAt.getTime());
-  });
-});
-
-describe("parseScoreWorkoutBlockForm", () => {
-  it("requires a positive weight", () => {
-    const formData = new FormData();
-    formData.set("workoutBlockId", "block_1");
-    formData.set("weightKg", "0");
-    expect(() => parseScoreWorkoutBlockForm(formData)).toThrow();
-  });
-
-  it("parses a valid score", () => {
-    const formData = new FormData();
-    formData.set("workoutBlockId", "block_1");
-    formData.set("weightKg", "72.5");
-    const parsed = parseScoreWorkoutBlockForm(formData);
-    expect(parsed.workoutBlockId).toBe("block_1");
-    expect(parsed.weightKg).toBe(72.5);
   });
 });

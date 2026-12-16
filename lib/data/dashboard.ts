@@ -513,42 +513,6 @@ export async function getCoachOverview() {
   };
 }
 
-/** US-04: tableau de bord groupe (records, présence, poids). */
-export async function getGroupBoard() {
-  const athletes = await loadAthletesWithRecords();
-  return athletes.map((athlete) => {
-    const records = athlete.personalRecords;
-    const lastSessionAt = athlete.trainingSessions[0]?.date ?? null;
-    return {
-      id: athlete.id,
-      name: athlete.name,
-      weightCategory: athlete.profile?.weightCategory ?? null,
-      bodyWeightKg: athlete.profile?.bodyWeightKg ?? null,
-      ffhmLicence: athlete.profile?.ffhmLicence ?? null,
-      snatch: bestRecord(records, Exercise.SNATCH),
-      cleanAndJerk: bestRecord(records, Exercise.CLEAN_AND_JERK),
-      total: totalFromRecords(records),
-      lastSessionAt,
-      activeThisWeek: isWithinWeek(lastSessionAt),
-      isMinor: Boolean(athlete.profile?.guardianContact),
-    };
-  });
-}
-
-export async function getPublicResultsPreview() {
-  const [count, latest, matched] = await Promise.all([
-    prisma.publicResult.count(),
-    prisma.publicResult.findMany({
-      orderBy: { meetDate: "desc" },
-      take: 12,
-    }),
-    prisma.publicResult.count({
-      where: { clubMatchedId: { not: null } },
-    }),
-  ]);
-  return { count, latest, matched };
-}
-
 export async function getCoachAthletes() {
   const athletes = await loadAthletesWithRecords();
 

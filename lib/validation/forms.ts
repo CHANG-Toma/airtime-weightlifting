@@ -63,26 +63,6 @@ function ageFromBirthDate(birthDate: Date) {
   return age;
 }
 
-export const sessionSetSchema = z.object({
-  exercise: exerciseEnum,
-  weightKg: z.number().positive().max(500),
-  reps: z.number().int().min(1).max(50),
-  sets: z.number().int().min(1).max(20),
-  notes: z.string().max(200).optional(),
-});
-
-export type SessionSetInput = z.infer<typeof sessionSetSchema>;
-
-export function parseSessionSetForm(formData: FormData): SessionSetInput {
-  return sessionSetSchema.parse({
-    exercise: String(formData.get("exercise")),
-    weightKg: requiredFloat(formData.get("weightKg")),
-    reps: requiredInt(formData.get("reps")),
-    sets: requiredInt(formData.get("sets")),
-    notes: String(formData.get("notes") ?? "").trim() || undefined,
-  });
-}
-
 export const athleteProfileSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
@@ -311,30 +291,6 @@ export function parseWorkoutBlockForm(formData: FormData) {
     sets: requiredInt(formData.get("sets")),
     reps: requiredInt(formData.get("reps")),
     coachingTip: String(formData.get("coachingTip") ?? "").trim() || null,
-  });
-}
-
-export const scoreWorkoutBlockSchema = z.object({
-  workoutBlockId: z.string().min(1),
-  weightKg: z.number().positive().max(500),
-  sets: z.number().int().min(1).max(20).optional(),
-  reps: z.number().int().min(1).max(50).optional(),
-});
-
-export function parseScoreWorkoutBlockForm(formData: FormData) {
-  const setsRaw = formData.get("sets");
-  const repsRaw = formData.get("reps");
-  return scoreWorkoutBlockSchema.parse({
-    workoutBlockId: String(formData.get("workoutBlockId") ?? ""),
-    weightKg: requiredFloat(formData.get("weightKg")),
-    sets:
-      setsRaw != null && String(setsRaw).trim() !== ""
-        ? requiredInt(setsRaw)
-        : undefined,
-    reps:
-      repsRaw != null && String(repsRaw).trim() !== ""
-        ? requiredInt(repsRaw)
-        : undefined,
   });
 }
 
