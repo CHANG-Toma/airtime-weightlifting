@@ -1,12 +1,23 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import {
+  JUDGE_COOKIE,
+  getJudgeCookieOptions,
+  resolveJudgeSecretOrThrow,
+  signJudgeSeatToken,
+  verifyJudgeSeatToken,
+  type JudgeSlot,
+} from "@/lib/auth/judge-token";
 import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
 import { resolveJudgeMajority } from "@/lib/competitions/judge-majority";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
 import { prisma } from "@/lib/db";
+import { writeAuditLog } from "@/lib/security/audit";
+import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/security/rate-limit";
 
 function revalidateJudgeSurfaces(competitionId: string, userId?: string) {
   revalidatePath(`/affichage/${competitionId}`);
@@ -22,7 +33,85 @@ export type JudgeVoteState = {
   decided?: boolean;
 };
 
-/** Vote juge 1–3. Pas d’auth compte : lien compétition seulement (club interne). */
+export type ClaimJudgeSeatState = {
+  ok: boolean;
+  message: string;
+  seat?: JudgeSlot;
+};
+
+function readSeatFromCookie(
+  cookieValue: string | undefined,
+  competitionId: string,
+  secret: string,
+): JudgeSlot | null {
+  if (!cookieValue) return null;
+  const parsed = verifyJudgeSeatToken(cookieValue, secret);
+  if (!parsed || parsed.competitionId !== competitionId) return null;
+  return parsed.judgeIndex;
+}
+
+/** Active un siège juge via lien signé (coach → téléphone). */
+export async function claimJudgeSeat(
+  _prev: ClaimJudgeSeatState | null,
+  formData: FormData,
+): Promise<ClaimJudgeSeatState> {
+  const competitionId = String(formData.get("competitionId") ?? "").trim();
+  const token = String(formData.get("token") ?? "").trim();
+  const seatRaw = Number(formData.get("judgeIndex"));
+
+  if (
+    !competitionId ||
+    !token ||
+    (seatRaw !== 1 && seatRaw !== 2 && seatRaw !== 3)
+  ) {
+    return { ok: false, message: "Lien juge invalide." };
+  }
+
+  pruneRateLimitBuckets();
+  const limited = checkRateLimit(`judge-claim:${competitionId}`, 30, 60_000);
+  if (!limited.ok) {
+    return { ok: false, message: "Trop de tentatives. Réessaie dans un instant." };
+  }
+
+  let secret: string;
+  try {
+    secret = resolveJudgeSecretOrThrow();
+  } catch {
+    return { ok: false, message: "Configuration serveur incomplète." };
+  }
+
+  const parsed = verifyJudgeSeatToken(token, secret);
+  if (
+    !parsed ||
+    parsed.competitionId !== competitionId ||
+    parsed.judgeIndex !== seatRaw
+  ) {
+    return { ok: false, message: "Lien juge expiré ou falsifié." };
+  }
+
+  const competition = await prisma.competition.findUnique({
+    where: { id: competitionId },
+    select: { id: true },
+  });
+  if (!competition) {
+    return { ok: false, message: "Compétition introuvable." };
+  }
+
+  const jar = await cookies();
+  jar.set(
+    JUDGE_COOKIE,
+    signJudgeSeatToken(competitionId, parsed.judgeIndex, secret),
+    getJudgeCookieOptions(),
+  );
+
+  return {
+    ok: true,
+    message: "Siège activé.",
+    seat: parsed.judgeIndex,
+  };
+}
+
+/** Vote juge 1–3. Exige un cookie siège signé (lien coach). */
 export async function submitJudgeVote(
   _prev: JudgeVoteState | null,
   formData: FormData,
@@ -37,6 +126,36 @@ export async function submitJudgeVote(
     (successRaw !== "true" && successRaw !== "false")
   ) {
     return { ok: false, message: "Vote invalide." };
+  }
+
+  pruneRateLimitBuckets();
+  const limited = checkRateLimit(
+    `judge-vote:${competitionId}:${judgeIndex}`,
+    40,
+    60_000,
+  );
+  if (!limited.ok) {
+    return { ok: false, message: "Trop de votes. Patiente un peu." };
+  }
+
+  let secret: string;
+  try {
+    secret = resolveJudgeSecretOrThrow();
+  } catch {
+    return { ok: false, message: "Configuration serveur incomplète." };
+  }
+
+  const jar = await cookies();
+  const seat = readSeatFromCookie(
+    jar.get(JUDGE_COOKIE)?.value,
+    competitionId,
+    secret,
+  );
+  if (seat !== judgeIndex) {
+    return {
+      ok: false,
+      message: "Siège non autorisé. Ouvre le lien juge fourni par le coach.",
+    };
   }
 
   const competition = await prisma.competition.findUnique({
@@ -118,6 +237,21 @@ export async function submitJudgeVote(
     attempt,
     success: majority,
   });
+
+  await writeAuditLog({
+    actorId: null,
+    action: "judge.majority",
+    entityType: "CompetitionEntry",
+    entityId: entry.id,
+    meta: {
+      competitionId,
+      lift,
+      attempt,
+      success: majority,
+      judgeIndex,
+    },
+  });
+
   revalidateJudgeSurfaces(competitionId, entry.userId);
   return {
     ok: true,

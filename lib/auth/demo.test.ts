@@ -14,13 +14,13 @@ describe("isDemoLoginEnabled", () => {
     ).toBe(false);
   });
 
-  it("can be forced on in production", () => {
+  it("stays off in production even if ALLOW_DEMO_LOGIN=true", () => {
     expect(
       isDemoLoginEnabled({
         NODE_ENV: "production",
         ALLOW_DEMO_LOGIN: "true",
       } as NodeJS.ProcessEnv),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("can be forced off in development", () => {

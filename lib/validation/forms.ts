@@ -1,5 +1,6 @@
 import { Exercise, EntryStatus } from "@prisma/client";
 import { z } from "zod";
+import { isValidFfhmLicence } from "@/lib/security/ffhm-licence";
 
 const exerciseEnum = z.nativeEnum(Exercise);
 const entryStatusEnum = z.nativeEnum(EntryStatus);
@@ -85,6 +86,13 @@ export const athleteProfileSchema = z
           message: "Contact parent obligatoire pour un mineur.",
         });
       }
+    }
+    if (data.ffhmLicence && !isValidFfhmLicence(data.ffhmLicence)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ffhmLicence"],
+        message: "Licence FFHM invalide (ex. FFHM-78-1001).",
+      });
     }
   });
 

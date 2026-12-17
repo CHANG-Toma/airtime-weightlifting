@@ -1,17 +1,24 @@
+import { isValidFfhmLicence } from "@/lib/security/ffhm-licence";
 import { formatDateFr, toDateInputValue } from "@/lib/validation/forms";
 
-export type EligibilityIssue = "licence" | "health" | "membership";
+export type EligibilityIssue =
+  | "licence"
+  | "health"
+  | "membership"
+  | "membershipUnpaid";
 
 export type EligibilityProfile = {
   ffhmLicence?: string | null;
   healthAttestationExpiresAt?: Date | null;
   membershipExpiresAt?: Date | null;
+  membershipPaid?: boolean | null;
 };
 
 export const eligibilityIssueLabels: Record<EligibilityIssue, string> = {
   licence: "licence FFHM",
   health: "attestation santé",
   membership: "cotisation",
+  membershipUnpaid: "cotisation non payée",
 };
 
 /** Compare des jours calendaires (YYYY-MM-DD), sans piège de fuseau. */
@@ -26,7 +33,7 @@ export function getCompetitionEligibilityIssues(
   const issues: EligibilityIssue[] = [];
   const day = dayKey(onDate);
 
-  if (!profile?.ffhmLicence) {
+  if (!isValidFfhmLicence(profile?.ffhmLicence)) {
     issues.push("licence");
   }
 
@@ -42,6 +49,8 @@ export function getCompetitionEligibilityIssues(
     dayKey(profile.membershipExpiresAt) < day
   ) {
     issues.push("membership");
+  } else if (profile.membershipPaid !== true) {
+    issues.push("membershipUnpaid");
   }
 
   return issues;
@@ -72,6 +81,12 @@ export function formatEligibilityBlockMessage(
       }
       return `cotisation expire le ${formatDay(profile.membershipExpiresAt)}`;
     }
+    if (issue === "membershipUnpaid") {
+      return "cotisation non payée";
+    }
+    if (profile?.ffhmLicence && !isValidFfhmLicence(profile.ffhmLicence)) {
+      return "licence FFHM invalide";
+    }
     return "licence FFHM manquante";
   });
 
@@ -86,4 +101,13 @@ export function formatEligibilityHint(
 ): string {
   if (issues.length === 0) return "";
   return formatEligibilityBlockMessage(issues, competitionDate, profile);
+}
+
+/** Deadline d’engagement dépassée (jour calendaire). */
+export function isEntryDeadlinePassed(
+  entryDeadline: Date | null | undefined,
+  onDate: Date = new Date(),
+): boolean {
+  if (!entryDeadline) return false;
+  return dayKey(onDate) > dayKey(entryDeadline);
 }

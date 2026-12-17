@@ -107,6 +107,7 @@ export function SessionAttemptBoard({
   sessionPhase,
   resultHoldActive = false,
   resultHoldSuccess = null,
+  judgeSeatUrls = [],
 }: {
   competitionId: string;
   entries: Entry[];
@@ -117,6 +118,7 @@ export function SessionAttemptBoard({
   sessionPhase: SessionPhase;
   resultHoldActive?: boolean;
   resultHoldSuccess?: boolean | null;
+  judgeSeatUrls?: { seat: 1 | 2 | 3; url: string }[];
 }) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
@@ -249,7 +251,7 @@ export function SessionAttemptBoard({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             title={copy.openDisplayHint}
@@ -261,24 +263,36 @@ export function SessionAttemptBoard({
                 "noopener,noreferrer",
               );
             }}
-            className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
+            className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
           >
             {copy.openDisplay}
           </button>
-          <button
-            type="button"
-            title={copy.openJudgesHint}
-            onClick={() => {
-              window.open(
-                `/juge/${competitionId}`,
-                "_blank",
-                "noopener,noreferrer",
-              );
-            }}
-            className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
-          >
-            {copy.openJudges}
-          </button>
+          {judgeSeatUrls.length === 0 ? (
+            <button
+              type="button"
+              disabled
+              title={copy.openJudgesHint}
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-border px-3 text-sm font-medium text-muted"
+            >
+              {copy.openJudges}
+            </button>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {judgeSeatUrls.map((item) => (
+                <button
+                  key={item.seat}
+                  type="button"
+                  title={copy.openJudgesHint}
+                  onClick={() => {
+                    window.open(item.url, "_blank", "noopener,noreferrer");
+                  }}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-2 text-sm font-medium text-navy"
+                >
+                  {copy.openJudgeSeat(item.seat)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

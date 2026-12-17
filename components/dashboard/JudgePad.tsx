@@ -3,7 +3,9 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  claimJudgeSeat,
   submitJudgeVote,
+  type ClaimJudgeSeatState,
   type JudgeVoteState,
 } from "@/app/actions/judge-votes";
 import { dashboardCopy } from "@/components/dashboard/copy";
@@ -15,37 +17,59 @@ import { site } from "@/lib/site";
 type Data = NonNullable<Awaited<ReturnType<typeof getCompetitionJudgePanel>>>;
 type JudgeSlot = 1 | 2 | 3;
 
-const STORAGE_KEY = "airtime-judge-seat";
 const POLL_MS = 1500;
-const initialState: JudgeVoteState = { ok: false, message: "" };
-
-function readSeat(): JudgeSlot | null {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (raw === "1" || raw === "2" || raw === "3") return Number(raw) as JudgeSlot;
-  return null;
-}
+const initialVoteState: JudgeVoteState = { ok: false, message: "" };
+const initialClaimState: ClaimJudgeSeatState = { ok: false, message: "" };
 
 export function JudgePad({
   competitionId,
   data,
+  claimedSeat,
+  claimSeat,
+  claimToken,
 }: {
   competitionId: string;
   data: Data;
+  claimedSeat: JudgeSlot | null;
+  claimSeat: JudgeSlot | null;
+  claimToken: string;
 }) {
   const router = useRouter();
   const copy = dashboardCopy.judgePad;
-  const [seat, setSeat] = useState<JudgeSlot | null>(null);
-  const [state, action, pending] = useActionState(submitJudgeVote, initialState);
+  const [seat, setSeat] = useState<JudgeSlot | null>(claimedSeat);
+  const [voteState, voteAction, votePending] = useActionState(
+    submitJudgeVote,
+    initialVoteState,
+  );
+  const [claimState, claimAction, claimPending] = useActionState(
+    claimJudgeSeat,
+    initialClaimState,
+  );
 
   useEffect(() => {
-    setSeat(readSeat());
-  }, []);
+    if (claimedSeat != null) setSeat(claimedSeat);
+  }, [claimedSeat]);
+
+  useEffect(() => {
+    if (claimState.ok && claimState.seat) {
+      setSeat(claimState.seat);
+      router.replace(`/juge/${competitionId}`);
+    }
+  }, [claimState.ok, claimState.seat, competitionId, router]);
 
   useEffect(() => {
     const id = window.setInterval(() => router.refresh(), POLL_MS);
     return () => window.clearInterval(id);
   }, [router]);
+
+  // Auto-claim depuis le lien coach (?seat=&t=).
+  useEffect(() => {
+    if (seat != null || !claimSeat || !claimToken || claimPending) return;
+    const form = document.getElementById(
+      "judge-claim-form",
+    ) as HTMLFormElement | null;
+    form?.requestSubmit();
+  }, [seat, claimSeat, claimToken, claimPending]);
 
   const entry = data.entry;
   const focus = useMemo(
@@ -56,7 +80,6 @@ export function JudgePad({
     ? `${entry.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${data.competition.liveClockStartedAt ?? "hold"}`
     : "none";
 
-  // Ne pas bloquer le pad avec un `decided` d’un essai précédent (useActionState).
   const [decidedForAttempt, setDecidedForAttempt] = useState<string | null>(
     null,
   );
@@ -66,8 +89,8 @@ export function JudgePad({
   }, [attemptKey]);
 
   useEffect(() => {
-    if (state.decided) setDecidedForAttempt(attemptKey);
-  }, [state.decided, state.message, attemptKey]);
+    if (voteState.decided) setDecidedForAttempt(attemptKey);
+  }, [voteState.decided, voteState.message, attemptKey]);
 
   const lights = buildJudgeLights(data.votes);
   const myVote =
@@ -80,11 +103,6 @@ export function JudgePad({
   const attemptDecided =
     focus?.ok != null || decidedForAttempt === attemptKey;
 
-  function chooseSeat(next: JudgeSlot) {
-    window.localStorage.setItem(STORAGE_KEY, String(next));
-    setSeat(next);
-  }
-
   if (seat == null) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
@@ -95,20 +113,26 @@ export function JudgePad({
           <h1 className="mt-2 font-display text-3xl uppercase tracking-tight text-ink">
             {copy.title}
           </h1>
-          <p className="mt-2 text-sm text-muted">{copy.pickSeat}</p>
+          <p className="mt-2 text-sm text-muted">{copy.needLink}</p>
         </div>
-        <div className="grid gap-3">
-          {([1, 2, 3] as const).map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => chooseSeat(n)}
-              className="inline-flex h-16 items-center justify-center rounded-2xl bg-navy text-lg font-medium text-white"
-            >
-              {copy.seat(n)}
-            </button>
-          ))}
-        </div>
+
+        {claimSeat && claimToken ? (
+          <form id="judge-claim-form" action={claimAction} className="hidden">
+            <input type="hidden" name="competitionId" value={competitionId} />
+            <input type="hidden" name="judgeIndex" value={claimSeat} />
+            <input type="hidden" name="token" value={claimToken} />
+            <button type="submit">{copy.activating}</button>
+          </form>
+        ) : null}
+
+        {claimPending ? (
+          <p className="text-center text-sm text-muted">{copy.activating}</p>
+        ) : null}
+        {claimState.message && !claimState.ok ? (
+          <p className="text-center text-sm text-red-700" role="status">
+            {claimState.message}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -131,16 +155,9 @@ export function JudgePad({
             {data.competition.name}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            window.localStorage.removeItem(STORAGE_KEY);
-            setSeat(null);
-          }}
-          className="inline-flex h-11 shrink-0 items-center rounded-xl border border-border px-3 text-sm text-ink"
-        >
-          {copy.seat(seat)} · {copy.changeSeat}
-        </button>
+        <span className="inline-flex h-11 shrink-0 items-center rounded-xl border border-border px-3 text-sm text-ink">
+          {copy.seat(seat)}
+        </span>
       </header>
 
       {data.resultHoldActive && entry && focus && focus.weight != null ? (
@@ -201,7 +218,7 @@ export function JudgePad({
           {attemptDecided ? (
             <p
               className={`rounded-2xl px-4 py-4 text-center text-base font-medium ${
-                (focus?.ok ?? state.message.includes("Bon"))
+                (focus?.ok ?? voteState.message.includes("Bon"))
                   ? "bg-emerald-50 text-emerald-800"
                   : "bg-red-50 text-red-800"
               }`}
@@ -210,14 +227,14 @@ export function JudgePad({
               {copy.decided}
             </p>
           ) : (
-            <form action={action} className="grid grid-cols-2 gap-3">
+            <form action={voteAction} className="grid grid-cols-2 gap-3">
               <input type="hidden" name="competitionId" value={competitionId} />
               <input type="hidden" name="judgeIndex" value={seat} />
               <button
                 type="submit"
                 name="success"
                 value="true"
-                disabled={pending}
+                disabled={votePending}
                 className={`inline-flex h-28 flex-col items-center justify-center rounded-3xl text-xl font-medium text-white disabled:opacity-60 ${
                   myVote === true ? "bg-emerald-700 ring-4 ring-emerald-300" : "bg-emerald-600"
                 }`}
@@ -228,7 +245,7 @@ export function JudgePad({
                 type="submit"
                 name="success"
                 value="false"
-                disabled={pending}
+                disabled={votePending}
                 className={`inline-flex h-28 flex-col items-center justify-center rounded-3xl text-xl font-medium text-white disabled:opacity-60 ${
                   myVote === false ? "bg-red-700 ring-4 ring-red-300" : "bg-red-600"
                 }`}
@@ -238,20 +255,20 @@ export function JudgePad({
             </form>
           )}
 
-          {state.message && !state.ok ? (
+          {voteState.message && !voteState.ok ? (
             <p className="text-center text-sm text-red-700" role="status">
-              {state.message}
+              {voteState.message}
             </p>
           ) : null}
-          {state.message &&
-          state.ok &&
+          {voteState.message &&
+          voteState.ok &&
           (decidedForAttempt === attemptKey || myVote != null) ? (
             <p className="text-center text-sm text-navy" role="status">
-              {state.decided
-                ? state.message
+              {voteState.decided
+                ? voteState.message
                 : myVote != null
                   ? copy.voted
-                  : state.message}
+                  : voteState.message}
             </p>
           ) : null}
         </>

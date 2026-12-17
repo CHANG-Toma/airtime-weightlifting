@@ -1,5 +1,6 @@
-import { acceptAthleteInvite } from "@/app/actions/invite";
+import { AcceptInviteForm } from "@/components/auth/AcceptInviteForm";
 import { dashboardCopy } from "@/components/dashboard/copy";
+import { peekAthleteInvite } from "@/app/actions/invite";
 
 export const instant = false;
 
@@ -14,6 +15,7 @@ type PageProps = {
 
 export default async function InvitationPage({ params }: PageProps) {
   const { token } = await params;
-  await acceptAthleteInvite(token);
-  return null;
+  const peek = await peekAthleteInvite(token);
+
+  return <AcceptInviteForm token={token} valid={peek.valid} />;
 }

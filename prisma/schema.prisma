@@ -300,3 +300,18 @@ model PublicResult {
   @@index([federation])
   @@index([clubMatchedId])
 }
+
+/** Journal d’actions sensibles (overrides coach, votes, etc.). Sans PII. */
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}

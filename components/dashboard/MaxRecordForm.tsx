@@ -57,7 +57,13 @@ export function MaxRecordForm({
       ? copy.maxUnchanged
       : state.message === "invalid"
         ? copy.maxInvalid
-        : null;
+        : state.message === "increase_cap"
+          ? copy.maxIncreaseCap
+          : state.message === "competition_floor"
+            ? copy.maxCompetitionFloor
+            : state.message === "rate_limited"
+              ? copy.maxRateLimited
+              : null;
 
   const dialog =
     open && mounted

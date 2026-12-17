@@ -6,9 +6,11 @@ import { EntryStatus, Role } from "@prisma/client";
 import {
   formatEligibilityBlockMessage,
   getCompetitionEligibilityIssues,
+  isEntryDeadlinePassed,
 } from "@/lib/competitions/eligibility";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { writeAuditLog } from "@/lib/security/audit";
 import {
   parseCompetitionEntryForm,
   parseCompetitionForm,
@@ -31,11 +33,12 @@ async function requireStaff() {
 export async function importNearbyCompetition(formData: FormData) {
   await requireStaff();
 
-  const name = String(formData.get("name") ?? "").trim();
-  const dateRaw = String(formData.get("date") ?? "");
-  const location = String(formData.get("location") ?? "").trim() || null;
+  const name = String(formData.get("name") ?? "").trim().slice(0, 160);
+  const dateRaw = String(formData.get("date") ?? "").trim();
+  const location =
+    String(formData.get("location") ?? "").trim().slice(0, 160) || null;
   const date = new Date(dateRaw);
-  if (!name || Number.isNaN(date.getTime())) return;
+  if (!name || name.length < 2 || Number.isNaN(date.getTime())) return;
 
   const existing = await prisma.competition.findFirst({
     where: { name, date },
@@ -97,7 +100,7 @@ export async function registerCompetitionEntry(
   _prev: CompetitionActionState | null,
   formData: FormData,
 ): Promise<CompetitionActionState> {
-  await requireStaff();
+  const session = await requireStaff();
 
   let input;
   try {
@@ -118,6 +121,13 @@ export async function registerCompetitionEntry(
     return { ok: false, message: "Athlète ou compétition introuvable." };
   }
 
+  if (isEntryDeadlinePassed(competition.entryDeadline)) {
+    return {
+      ok: false,
+      message: "Date limite d’engagement dépassée.",
+    };
+  }
+
   const issues = getCompetitionEligibilityIssues(
     athlete.profile,
     competition.date,
@@ -130,6 +140,23 @@ export async function registerCompetitionEntry(
         competition.date,
         athlete.profile,
       ),
+    };
+  }
+
+  const existing = await prisma.competitionEntry.findUnique({
+    where: {
+      competitionId_userId: {
+        competitionId: input.competitionId,
+        userId: input.userId,
+      },
+    },
+    select: { id: true, status: true },
+  });
+
+  if (existing?.status === EntryStatus.COMPLETED) {
+    return {
+      ok: false,
+      message: "Engagement déjà terminé : impossible de le réinscrire.",
     };
   }
 
@@ -150,8 +177,17 @@ export async function registerCompetitionEntry(
     update: {
       category: input.category ?? athlete.profile?.weightCategory,
       declaredTotal: input.declaredTotal,
+      // Ne jamais rétrograder un statut terminé (gardé ci-dessus).
       status: input.status,
     },
+  });
+
+  await writeAuditLog({
+    actorId: session.id,
+    action: "competition.register",
+    entityType: "Competition",
+    entityId: input.competitionId,
+    meta: { userId: input.userId },
   });
 
   revalidatePath("/dashboard/coach/competitions");
@@ -166,7 +202,7 @@ export async function registerNearbyCompetitionEntry(
   _prev: CompetitionActionState | null,
   formData: FormData,
 ): Promise<CompetitionActionState> {
-  await requireStaff();
+  const session = await requireStaff();
 
   let input;
   try {
@@ -215,6 +251,29 @@ export async function registerNearbyCompetitionEntry(
     });
   }
 
+  if (isEntryDeadlinePassed(competition.entryDeadline)) {
+    return {
+      ok: false,
+      message: "Date limite d’engagement dépassée.",
+    };
+  }
+
+  const existing = await prisma.competitionEntry.findUnique({
+    where: {
+      competitionId_userId: {
+        competitionId: competition.id,
+        userId: input.userId,
+      },
+    },
+    select: { status: true },
+  });
+  if (existing?.status === EntryStatus.COMPLETED) {
+    return {
+      ok: false,
+      message: "Engagement déjà terminé : impossible de le réinscrire.",
+    };
+  }
+
   await prisma.competitionEntry.upsert({
     where: {
       competitionId_userId: {
@@ -234,6 +293,14 @@ export async function registerNearbyCompetitionEntry(
       declaredTotal: input.declaredTotal,
       status: EntryStatus.REGISTERED,
     },
+  });
+
+  await writeAuditLog({
+    actorId: session.id,
+    action: "competition.registerNearby",
+    entityType: "Competition",
+    entityId: competition.id,
+    meta: { userId: input.userId },
   });
 
   revalidatePath("/dashboard/coach/competitions");
