@@ -13,10 +13,10 @@
       { "id": "prop-date-consentement-poids", "name": "dateConsentementPoids", "type": "date" },
       { "id": "prop-secret-2fa-coach", "name": "secret2faCoach", "type": "texte", "size": 255 },
       { "id": "prop-secret-2fa-president", "name": "secret2faPresident", "type": "texte", "size": 255 },
-      { "id": "prop-saison", "name": "saison", "type": "texte", "size": 20 },
+      { "id": "prop-saison", "name": "saison", "type": "texte", "size": 9 },
       { "id": "prop-date-certificat", "name": "dateCertificat", "type": "date" },
       { "id": "prop-type-attestation", "name": "typeAttestation", "type": "texte", "size": 50 },
-      { "id": "prop-numero-licence", "name": "numeroLicence", "type": "texte", "size": 50 },
+      { "id": "prop-numero-licence", "name": "numeroLicence", "type": "texte", "size": 30 },
       { "id": "prop-date-pesee", "name": "datePesee", "type": "date" },
       { "id": "prop-poids", "name": "poids", "type": "decimal" },
       { "id": "prop-date-prediction", "name": "datePrediction", "type": "date" },
@@ -314,8 +314,18 @@
     "ent-competition": { "x": 600, "y": 1180 }
   },
   "mpd": {
-    "dialect": "mysql",
-    "overrides": {},
+    "dialect": "postgresql",
+    "overrides": {
+      "prop-poids": "NUMERIC(6,2)",
+      "prop-total-predit": "NUMERIC(6,2)",
+      "prop-total-corrige": "NUMERIC(6,2)",
+      "prop-charge": "NUMERIC(6,2)",
+      "prop-pourcentage": "NUMERIC(10,2)",
+      "prop-total-engagement": "NUMERIC(10,2)",
+      "prop-poids-de-corps": "NUMERIC(10,2)",
+      "prop-arrache": "NUMERIC(10,2)",
+      "prop-epaule-jete": "NUMERIC(10,2)"
+    },
     "inheritance": "subtype-tables"
   }
 }
