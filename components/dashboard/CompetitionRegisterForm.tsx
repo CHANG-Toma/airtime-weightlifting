@@ -24,6 +24,7 @@ type AthleteOption = {
   ffhmLicence?: string | null;
   healthAttestationExpiresAt?: Date | null;
   membershipExpiresAt?: Date | null;
+  membershipPaid?: boolean | null;
 };
 
 const initialState: CompetitionActionState = { ok: false, message: "" };

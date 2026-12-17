@@ -19,6 +19,7 @@ import { pickNextLifter } from "@/lib/competitions/session-phase";
 import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { writeAuditLog } from "@/lib/security/audit";
 import { parseAnnouncedBarsForm } from "@/lib/validation/forms";
 
 export type SessionActionState = {
@@ -248,7 +249,7 @@ export async function saveAnnouncedBars(
 }
 
 export async function markAttempt(formData: FormData) {
-  await requireStaff();
+  const session = await requireStaff();
 
   const entryId = String(formData.get("entryId") ?? "");
   const lift = String(formData.get("lift") ?? "") as AttemptLift;
@@ -269,6 +270,19 @@ export async function markAttempt(formData: FormData) {
     lift,
     attempt,
     success: successRaw === "true",
+  });
+
+  await writeAuditLog({
+    actorId: session.id,
+    action: "competition.markAttempt",
+    entityType: "CompetitionEntry",
+    entityId: entryId,
+    meta: {
+      lift,
+      attempt,
+      success: successRaw === "true",
+      override: true,
+    },
   });
 
   revalidateSession(entry.competitionId, entry.userId);

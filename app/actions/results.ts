@@ -6,6 +6,7 @@ import { Role } from "@prisma/client";
 import { applyEntryResultAndRecords } from "@/lib/competitions/results";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { writeAuditLog } from "@/lib/security/audit";
 import { parseAnnouncedBarsForm } from "@/lib/validation/forms";
 
 export type ResultActionState = {
@@ -25,8 +26,9 @@ export async function saveCompetitionResults(
   _prev: ResultActionState | null,
   formData: FormData,
 ): Promise<ResultActionState> {
+  let session;
   try {
-    await requireSession([Role.COACH]);
+    session = await requireSession([Role.COACH]);
   } catch {
     redirect("/mon-espace");
   }
@@ -78,6 +80,18 @@ export async function saveCompetitionResults(
   });
 
   const { entry, resultTotal } = await applyEntryResultAndRecords(bars.entryId);
+
+  await writeAuditLog({
+    actorId: session.id,
+    action: "competition.saveResults",
+    entityType: "CompetitionEntry",
+    entityId: bars.entryId,
+    meta: {
+      competitionId: entry.competitionId,
+      resultTotal: resultTotal ?? null,
+      override: true,
+    },
+  });
 
   revalidatePath("/dashboard/coach/competitions");
   revalidatePath(`/dashboard/coach/competitions/${entry.competitionId}/seance`);

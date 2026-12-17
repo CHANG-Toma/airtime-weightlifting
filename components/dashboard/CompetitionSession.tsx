@@ -12,7 +12,13 @@ import type { getCompetitionSession } from "@/lib/data/dashboard";
 type Data = NonNullable<Awaited<ReturnType<typeof getCompetitionSession>>>;
 type Step = "presence" | "announce" | "live";
 
-export function CompetitionSession({ data }: { data: Data }) {
+export function CompetitionSession({
+  data,
+  judgeSeatUrls = [],
+}: {
+  data: Data;
+  judgeSeatUrls?: { seat: 1 | 2 | 3; url: string }[];
+}) {
   const copy = dashboardCopy.sessionPage;
   const [step, setStep] = useState<Step>("presence");
 
@@ -163,6 +169,7 @@ export function CompetitionSession({ data }: { data: Data }) {
           sessionPhase={data.sessionPhase}
           resultHoldActive={data.resultHoldActive}
           resultHoldSuccess={data.competition.resultHoldSuccess}
+          judgeSeatUrls={judgeSeatUrls}
         />
       ) : null}
     </div>

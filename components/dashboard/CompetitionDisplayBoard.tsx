@@ -64,7 +64,7 @@ function secondsRemaining(
 
 function isConsecutiveAfterMiss(
   entry: NonNullable<Data["entry"]>,
-  focus: NonNullable<ReturnType<typeof nextLiveAttempt>>,
+  focus: { lift: string; attempt: number },
 ) {
   if (focus.attempt <= 1) return false;
   const previous = listLiveAttempts(entry).find(

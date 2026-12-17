@@ -42,6 +42,9 @@ export const dashboardCopy = {
     maxUpdated: "Max enregistré.",
     maxUnchanged: "Aucune modification.",
     maxInvalid: "Vérifie le mouvement et la charge.",
+    maxIncreaseCap: "Hausse trop forte d’un coup (+15 kg max). Demande au coach.",
+    maxCompetitionFloor: "Un max compétition bloque une baisse. Demande au coach.",
+    maxRateLimited: "Trop de tentatives. Réessaie dans un instant.",
     maxCurrent: "Max actuel",
     maxNew: "Nouveau max (kg)",
     maxCategories: {
@@ -194,6 +197,11 @@ export const dashboardCopy = {
   },
   inviteAccept: {
     title: "Activation de l'accès",
+    support: "Confirme pour activer ton espace adhérent.",
+    confirm: "Activer mon accès",
+    activating: "Activation…",
+    invalid: "Lien invalide ou expiré. Demande un nouvel envoi au coach.",
+    back: "Retour à mon espace",
   },
   athleteStats: {
     title: "Profil athlète",
@@ -407,7 +415,8 @@ export const dashboardCopy = {
     openDisplay: "Ouvrir l’affichage",
     openDisplayHint: "Pour la TV / le projecteur en salle.",
     openJudges: "Pupitre juges",
-    openJudgesHint: "Lien à ouvrir sur les 3 téléphones juges.",
+    openJudgesHint: "Un lien signé par siège, à ouvrir sur chaque téléphone juge.",
+    openJudgeSeat: (n: number) => `Juge ${n}`,
     coachOverride: "Décision coach",
     judgesWaiting: (n: number) => `${n}/3 votes`,
     queueTitle: "Ordre d’appel",
@@ -462,6 +471,8 @@ export const dashboardCopy = {
   judgePad: {
     title: "Pupitre juge",
     pickSeat: "Tu es quel juge ?",
+    needLink: "Ouvre le lien signé fourni par le coach (un lien par siège).",
+    activating: "Activation du siège…",
     seat: (n: number) => `Juge ${n}`,
     changeSeat: "Changer",
     empty: "En attente du prochain essai.",

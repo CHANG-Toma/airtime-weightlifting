@@ -5,6 +5,7 @@ import { RecordSource, Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
 import { setPersonalMax } from "@/lib/records/update";
+import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/security/rate-limit";
 import { parsePersonalRecordForm } from "@/lib/validation/forms";
 
 export type RecordActionState = {
@@ -24,6 +25,12 @@ export async function updatePersonalMax(
     redirect("/mon-espace");
   }
 
+  pruneRateLimitBuckets();
+  const limited = checkRateLimit(`record-max:${session.id}`, 30, 60_000);
+  if (!limited.ok) {
+    return { ok: false, message: "rate_limited" };
+  }
+
   let input;
   try {
     input = parsePersonalRecordForm(formData);
@@ -34,7 +41,7 @@ export async function updatePersonalMax(
   const today = new Date();
   today.setHours(12, 0, 0, 0);
 
-  const updated = await setPersonalMax({
+  const result = await setPersonalMax({
     userId: session.id,
     exercise: input.exercise,
     weightKg: input.weightKg,
@@ -42,12 +49,16 @@ export async function updatePersonalMax(
     source: RecordSource.TRAINING,
   });
 
+  if (!result.ok) {
+    return { ok: false, message: result.reason };
+  }
+
   revalidatePath("/dashboard/adherent");
   revalidatePath("/dashboard/adherent/max");
 
   return {
-    ok: updated,
-    message: updated ? "updated" : "invalid",
-    recordBroken: updated,
+    ok: true,
+    message: "updated",
+    recordBroken: true,
   };
 }

@@ -1,6 +1,9 @@
 import { Exercise, RecordSource } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
+/** Hausse max auto-déclarée (TRAINING) par saisie, anti-inflation. */
+export const MAX_SELF_DECLARED_INCREASE_KG = 15;
+
 /** US-03: met à jour le record si la charge dépasse le meilleur connu. */
 export async function maybeUpdatePersonalRecord(input: {
   userId: string;
@@ -31,9 +34,14 @@ export async function maybeUpdatePersonalRecord(input: {
   return true;
 }
 
+export type SetPersonalMaxResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid" | "increase_cap" | "competition_floor" };
+
 /**
  * Déclare le max courant (page Max adhérent).
- * Accepte une hausse ou une baisse : les charges strictement au-dessus sont retirées.
+ * - Hausse TRAINING plafonnée (+15 kg).
+ * - Ne peut pas effacer un max issu de compétition en baissant.
  */
 export async function setPersonalMax(input: {
   userId: string;
@@ -41,8 +49,10 @@ export async function setPersonalMax(input: {
   weightKg: number;
   achievedAt: Date;
   source?: RecordSource;
-}) {
-  if (input.exercise === Exercise.OTHER) return false;
+}): Promise<SetPersonalMaxResult> {
+  if (input.exercise === Exercise.OTHER) return { ok: false, reason: "invalid" };
+
+  const source = input.source ?? RecordSource.TRAINING;
 
   const best = await prisma.personalRecord.findFirst({
     where: { userId: input.userId, exercise: input.exercise },
@@ -54,7 +64,32 @@ export async function setPersonalMax(input: {
       where: { id: best.id },
       data: { achievedAt: input.achievedAt },
     });
-    return true;
+    return { ok: true };
+  }
+
+  if (
+    source === RecordSource.TRAINING &&
+    best &&
+    input.weightKg > best.weightKg + MAX_SELF_DECLARED_INCREASE_KG
+  ) {
+    return { ok: false, reason: "increase_cap" };
+  }
+
+  const competitionFloor = await prisma.personalRecord.findFirst({
+    where: {
+      userId: input.userId,
+      exercise: input.exercise,
+      source: RecordSource.COMPETITION,
+    },
+    orderBy: { weightKg: "desc" },
+    select: { weightKg: true },
+  });
+
+  if (
+    competitionFloor &&
+    input.weightKg < competitionFloor.weightKg
+  ) {
+    return { ok: false, reason: "competition_floor" };
   }
 
   await prisma.$transaction(async (tx) => {
@@ -63,6 +98,8 @@ export async function setPersonalMax(input: {
         userId: input.userId,
         exercise: input.exercise,
         weightKg: { gt: input.weightKg },
+        // Ne jamais supprimer un record compétition.
+        source: { not: RecordSource.COMPETITION },
       },
     });
 
@@ -89,10 +126,10 @@ export async function setPersonalMax(input: {
         exercise: input.exercise,
         weightKg: input.weightKg,
         achievedAt: input.achievedAt,
-        source: input.source ?? RecordSource.TRAINING,
+        source,
       },
     });
   });
 
-  return true;
+  return { ok: true };
 }

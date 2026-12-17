@@ -846,6 +846,7 @@ export async function getCoachCompetitions() {
       healthAttestationExpiresAt:
         athlete.profile?.healthAttestationExpiresAt ?? null,
       membershipExpiresAt: athlete.profile?.membershipExpiresAt ?? null,
+      membershipPaid: athlete.profile?.membershipPaid ?? false,
     })),
     counts: {
       upcoming: upcoming.length,
