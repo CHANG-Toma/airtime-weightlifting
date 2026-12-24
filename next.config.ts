@@ -30,6 +30,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
@@ -45,7 +46,7 @@ const nextConfig: NextConfig = {
                 ...securityHeaders,
                 {
                   key: "Strict-Transport-Security",
-                  value: "max-age=63072000; includeSubDomains; preload",
+                  value: "max-age=63072000",
                 },
               ]
             : securityHeaders,

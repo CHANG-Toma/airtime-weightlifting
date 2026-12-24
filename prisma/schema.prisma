@@ -52,6 +52,8 @@ model User {
   email                String    @unique
   name                 String
   role                 Role
+  /** Coach : mot de passe (scrypt). Adhérents : lien d'invitation uniquement. */
+  passwordHash         String?
   /** Token one-shot pour la première connexion (lien mail). */
   inviteToken          String?   @unique
   inviteTokenExpiresAt DateTime?
