@@ -1,14 +1,14 @@
 "use server";
 
-import { Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { isDemoLoginEnabled } from "@/lib/auth/demo";
 import {
   GENERIC_LOGIN_ERROR,
+  dashboardPathForRole,
   normalizeLoginEmail,
-  verifyCoachLogin,
-} from "@/lib/auth/coach-login";
-import { isDemoLoginEnabled } from "@/lib/auth/demo";
+  verifyPasswordLogin,
+} from "@/lib/auth/password-login";
 import { clearDemoSession, setDemoSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/security/rate-limit";
@@ -18,7 +18,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(256),
 });
 
-export type CoachPasswordLoginState = {
+export type PasswordLoginState = {
   ok: boolean;
   message: string;
 };
@@ -46,16 +46,11 @@ export async function loginAsDemo(kind: "adherent" | "coach") {
   const email = DEMO_EMAILS[kind];
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
-    // Message générique : ne pas exposer l’email seed.
     throw new Error("Connexion impossible. Vérifie le seed local.");
   }
 
   await setDemoSession(user.id);
-
-  if (user.role === Role.ADHERENT) {
-    redirect("/dashboard/adherent");
-  }
-  redirect("/dashboard/coach");
+  redirect(dashboardPathForRole(user.role));
 }
 
 export async function logoutDemo() {
@@ -63,10 +58,10 @@ export async function logoutDemo() {
   redirect("/mon-espace");
 }
 
-export async function loginCoachWithPassword(
-  _prev: CoachPasswordLoginState | null,
+export async function loginWithPassword(
+  _prev: PasswordLoginState | null,
   formData: FormData,
-): Promise<CoachPasswordLoginState> {
+): Promise<PasswordLoginState> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -77,7 +72,7 @@ export async function loginCoachWithPassword(
     : normalizeLoginEmail(String(formData.get("email") ?? ""));
 
   pruneRateLimitBuckets();
-  const limited = checkRateLimit(`coach-login:${email || "unknown"}`, 10, 60_000);
+  const limited = checkRateLimit(`login:${email || "unknown"}`, 10, 60_000);
   if (!limited.ok) {
     return {
       ok: false,
@@ -94,11 +89,15 @@ export async function loginCoachWithPassword(
     select: { id: true, role: true, passwordHash: true },
   });
 
-  const valid = await verifyCoachLogin(parsed.data.password, user);
+  const valid = await verifyPasswordLogin(parsed.data.password, user);
   if (!valid || !user) {
     return { ok: false, message: GENERIC_LOGIN_ERROR };
   }
 
   await setDemoSession(user.id);
-  redirect("/dashboard/coach");
+  redirect(dashboardPathForRole(user.role));
 }
+
+/** @deprecated Alias conservé pour les imports existants */
+export const loginCoachWithPassword = loginWithPassword;
+export type CoachPasswordLoginState = PasswordLoginState;

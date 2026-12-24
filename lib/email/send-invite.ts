@@ -1,5 +1,6 @@
-import nodemailer from "nodemailer";
 import { site } from "@/lib/site";
+import { appBaseUrl } from "@/lib/email/app-url";
+import { createSmtpTransporter, mailFromAddress, smtpConfigured } from "@/lib/email/smtp";
 
 type SendInviteEmailInput = {
   to: string;
@@ -12,26 +13,8 @@ export type SendInviteEmailResult =
   | { ok: true; mode: "dev"; inviteUrl: string }
   | { ok: false; message: string };
 
-/** URL publique obligatoire en prod (Docker / VPS). */
-function appBaseUrl() {
-  const explicit = process.env.APP_URL?.trim();
-  if (explicit) return explicit.replace(/\/$/, "");
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("APP_URL manquant (ex. https://haltéro.ton-domaine.fr).");
-  }
-  return "http://localhost:3000";
-}
-
 export function buildInviteUrl(rawToken: string) {
   return `${appBaseUrl()}/invitation/${rawToken}`;
-}
-
-function smtpConfigured() {
-  return Boolean(
-    process.env.SMTP_HOST?.trim() &&
-      process.env.SMTP_PORT?.trim() &&
-      process.env.EMAIL_FROM?.trim(),
-  );
 }
 
 export async function sendInviteEmail(
@@ -41,31 +24,17 @@ export async function sendInviteEmail(
     if (process.env.NODE_ENV === "production") {
       return {
         ok: false,
-        message: "Email non configuré (SMTP_HOST / SMTP_PORT / EMAIL_FROM).",
+        message: "Email non configuré (SMTP_HOST / SMTP_PORT / SMTP_FROM).",
       };
     }
     return { ok: true, mode: "dev", inviteUrl: input.inviteUrl };
   }
 
   try {
-    const port = Number(process.env.SMTP_PORT);
-    const secure = process.env.SMTP_SECURE === "true" || port === 465;
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure,
-      auth:
-        process.env.SMTP_USER?.trim() && process.env.SMTP_PASS
-          ? {
-              user: process.env.SMTP_USER.trim(),
-              pass: process.env.SMTP_PASS,
-            }
-          : undefined,
-    });
-
+    const transporter = createSmtpTransporter();
     const firstName = input.athleteName.split(" ")[0] ?? input.athleteName;
     await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
+      from: mailFromAddress(),
       to: input.to,
       subject: `Ton accès ${site.name}`,
       text: [
