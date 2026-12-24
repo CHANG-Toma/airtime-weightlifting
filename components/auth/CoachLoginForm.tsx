@@ -2,16 +2,16 @@
 
 import { useActionState } from "react";
 import {
-  loginCoachWithPassword,
-  type CoachPasswordLoginState,
+  loginWithPassword,
+  type PasswordLoginState,
 } from "@/app/actions/auth";
 import { espaceCopy } from "@/components/auth/copy";
 
-const initialState: CoachPasswordLoginState = { ok: false, message: "" };
+const initialState: PasswordLoginState = { ok: false, message: "" };
 
 export function CoachLoginForm() {
   const [state, action, pending] = useActionState(
-    loginCoachWithPassword,
+    loginWithPassword,
     initialState,
   );
 
@@ -19,10 +19,10 @@ export function CoachLoginForm() {
     <div className="animate-rise animate-rise-delay-2 flex flex-col gap-5">
       <div>
         <p className="font-display text-xs uppercase tracking-[0.14em] text-ink">
-          {espaceCopy.coachLoginTitle}
+          {espaceCopy.loginTitle}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          {espaceCopy.coachLoginSupport}
+          {espaceCopy.loginSupport}
         </p>
       </div>
 

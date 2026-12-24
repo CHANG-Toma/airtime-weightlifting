@@ -8,7 +8,7 @@ Le club haltéro est géré **indépendamment** de la box CrossFit.
 
 - Next.js (App Router) + React + TypeScript + Tailwind CSS 4
 - Prisma + PostgreSQL
-- Auth : coach (email + mot de passe en production), adhérents (lien d’invitation), cookies signés (`SESSION_SECRET`)
+- Auth : admin, coach et adhérent (email + mot de passe après activation), cookies signés (`SESSION_SECRET`)
 - Hébergement : VPS Ubuntu + Nginx + Certbot + Docker Compose
 
 ## Démarrage local
@@ -32,7 +32,7 @@ Ouvre [http://localhost:3000](http://localhost:3000).
 | Adhérent | `adherent@airtime.local` |
 | Coach | `coach@airtime.local` |
 
-La connexion démo est active en développement. **En production, elle reste désactivée** : la coach utilise email + mot de passe ; les haltérophiles activent leur accès via le lien reçu par email.
+La connexion démo est active en développement. **En production, elle reste désactivée** : chacun se connecte avec email + mot de passe après avoir ouvert le lien d’activation reçu par email (ou créé via `create-coach` pour un coach).
 
 ## Production sur le VPS
 
@@ -50,7 +50,9 @@ cd /opt/airtime-weightlifting
 cp .env.example .env
 # Éditer .env : POSTGRES_PASSWORD, SESSION_SECRET, APP_URL, SMTP, APP_PORT=3003
 docker compose -f docker-compose.prod.yml up -d --build
-COACH_EMAIL=… COACH_NAME=… COACH_PASSWORD=… npm run create-coach
+ADMIN_EMAIL=… ADMIN_NAME=… npm run create-admin
+# puis définir le mot de passe via le lien reçu (ou affiché en local sans SMTP)
+# Option : COACH_EMAIL=… COACH_NAME=… COACH_PASSWORD=… npm run create-coach
 ```
 
 - L’application écoute sur `127.0.0.1:3003` (ou `APP_PORT`), pas sur `0.0.0.0`.
@@ -76,9 +78,11 @@ Sur chaque push vers `main`, GitHub Actions enchaîne les tests puis se connecte
 
 Le workflow `.github/workflows/deploy.yml` lance d’abord typecheck, lint, tests et build, puis le déploiement SSH.
 
-## Email (invitations)
+## Email (activation et invitations)
 
-Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`, …) et `APP_URL` avec l’URL publique HTTPS. En local sans SMTP, le lien d’invitation s’affiche sur la fiche adhérent.
+Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, …) et `APP_URL` avec l’URL publique HTTPS. En local sans SMTP, les liens d’activation s’affichent dans le terminal (`create-admin`) ou dans l’espace admin après création d’un compte.
+
+L’admin crée les comptes coach et adhérent depuis `/dashboard/admin` ; chaque personne définit son mot de passe via `/activer/…`.
 
 ## Scripts
 
@@ -86,7 +90,8 @@ Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`, …) et `AP
 npm run db:generate
 npm run db:migrate
 npm run db:seed          # développement seulement
-npm run create-coach     # créer ou mettre à jour la coach en production
+npm run create-admin     # premier compte admin (lien d’activation par email)
+npm run create-coach     # créer ou mettre à jour un coach avec mot de passe direct
 npm run db:studio
 npm run lint
 npm run typecheck

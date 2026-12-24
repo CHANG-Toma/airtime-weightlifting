@@ -1,6 +1,6 @@
 import { config } from "dotenv";
 import { Role } from "@prisma/client";
-import { normalizeLoginEmail } from "@/lib/auth/coach-login";
+import { normalizeLoginEmail } from "@/lib/auth/password-login";
 import { hashPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
 
