@@ -154,7 +154,7 @@ export function CoachAthleteProfile({ data }: { data: Data }) {
             <AthleteInviteCard
               userId={athlete.id}
               inviteSentAt={athlete.inviteSentAt}
-              firstLoginAt={athlete.firstLoginAt}
+              hasPassword={athlete.hasPassword}
             />
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Info label="Email" value={athlete.email} />

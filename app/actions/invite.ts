@@ -1,14 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
-import { createInviteToken, hashInviteToken } from "@/lib/auth/invite-token";
+import { hashInviteToken } from "@/lib/auth/invite-token";
+import { issueUserActivation } from "@/lib/auth/issue-activation";
+import { dashboardPathForRole } from "@/lib/auth/password-login";
+import { hashPassword } from "@/lib/auth/password";
 import { requireSession, setDemoSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { buildInviteUrl, sendInviteEmail } from "@/lib/email/send-invite";
 import { writeAuditLog } from "@/lib/security/audit";
 import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/security/rate-limit";
+import { newPasswordSchema } from "@/lib/validation/password";
 
 export type InviteActionState = {
   ok: boolean;
@@ -53,31 +57,17 @@ export async function sendAthleteInvite(
       id: true,
       email: true,
       name: true,
-      firstLoginAt: true,
+      passwordHash: true,
     },
   });
   if (!athlete) {
     return { ok: false, message: "Adhérent introuvable." };
   }
-  if (athlete.firstLoginAt) {
-    return { ok: false, message: "Cet adhérent a déjà activé son accès." };
-  }
 
-  const invite = createInviteToken();
-  await prisma.user.update({
-    where: { id: athlete.id },
-    data: {
-      inviteToken: invite.hash,
-      inviteTokenExpiresAt: invite.expiresAt,
-      inviteSentAt: new Date(),
-    },
-  });
-
-  const inviteUrl = buildInviteUrl(invite.raw);
-  const sent = await sendInviteEmail({
-    to: athlete.email,
-    athleteName: athlete.name,
-    inviteUrl,
+  const sent = await issueUserActivation({
+    id: athlete.id,
+    email: athlete.email,
+    name: athlete.name,
   });
 
   if (!sent.ok) {
@@ -86,7 +76,7 @@ export async function sendAthleteInvite(
 
   await writeAuditLog({
     actorId: coach.id,
-    action: "invite.send",
+    action: athlete.passwordHash ? "activation.reset" : "activation.send",
     entityType: "User",
     entityId: athlete.id,
     meta: { mode: sent.mode },
@@ -99,17 +89,23 @@ export async function sendAthleteInvite(
     return {
       ok: true,
       message: "Lien prêt (email non configuré en local).",
-      inviteUrl: sent.inviteUrl,
+      inviteUrl: sent.activationUrl,
     };
   }
 
-  return { ok: true, message: "Invitation envoyée." };
+  return {
+    ok: true,
+    message: athlete.passwordHash
+      ? "Lien de réinitialisation envoyé."
+      : "Email d’activation envoyé.",
+  };
 }
 
-/** Vérifie le token sans le consommer (page GET). */
+/** Vérifie le token d'invitation historique sans le consommer (page GET). */
 export async function peekAthleteInvite(rawToken: string): Promise<{
   valid: boolean;
 }> {
+  await connection();
   const token = rawToken.trim();
   if (!token || token.length > 128) return { valid: false };
 
@@ -126,7 +122,7 @@ export async function peekAthleteInvite(rawToken: string): Promise<{
   return { valid: Boolean(athlete) };
 }
 
-/** Consomme le token (POST uniquement). */
+/** Définit le mot de passe via un ancien lien d'invitation. */
 export async function acceptAthleteInvite(
   _prev: AcceptInviteState | null,
   formData: FormData,
@@ -142,6 +138,15 @@ export async function acceptAthleteInvite(
     return { ok: false, message: "Trop de tentatives. Réessaie dans un instant." };
   }
 
+  const parsed = newPasswordSchema.safeParse({
+    password: formData.get("password"),
+    passwordConfirm: formData.get("passwordConfirm"),
+  });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]?.message;
+    return { ok: false, message: issue ?? "Mot de passe invalide." };
+  }
+
   const hash = hashInviteToken(token);
   const athlete = await prisma.user.findFirst({
     where: {
@@ -149,19 +154,23 @@ export async function acceptAthleteInvite(
       role: Role.ADHERENT,
       inviteTokenExpiresAt: { gt: new Date() },
     },
-    select: { id: true, firstLoginAt: true },
+    select: { id: true, role: true },
   });
 
   if (!athlete) {
     return { ok: false, message: "Lien invalide ou expiré." };
   }
 
+  const passwordHash = await hashPassword(parsed.data.password);
   await prisma.user.update({
     where: { id: athlete.id },
     data: {
+      passwordHash,
       inviteToken: null,
       inviteTokenExpiresAt: null,
-      firstLoginAt: athlete.firstLoginAt ?? new Date(),
+      activationToken: null,
+      activationTokenExpiresAt: null,
+      firstLoginAt: new Date(),
     },
   });
 
@@ -173,5 +182,5 @@ export async function acceptAthleteInvite(
   });
 
   await setDemoSession(athlete.id);
-  redirect("/dashboard/adherent");
+  redirect(dashboardPathForRole(athlete.role));
 }

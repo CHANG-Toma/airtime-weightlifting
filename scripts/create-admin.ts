@@ -19,12 +19,25 @@ async function main() {
   );
   const name = (readArg("--name") ?? process.env.ADMIN_NAME ?? "").trim();
 
+  const reset = process.argv.includes("--reset");
+
   if (!email || !name) {
     console.error(
       [
         "Usage : npm run create-admin -- --email admin@exemple.fr --name \"Prénom Nom\"",
-        "Ou variables : ADMIN_EMAIL, ADMIN_NAME.",
+        "Ou variables : ADMIN_EMAIL, ADMIN_NAME. Ajouter --reset pour renvoyer un lien si le mot de passe existe déjà.",
       ].join("\n"),
+    );
+    process.exit(1);
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, passwordHash: true, role: true },
+  });
+  if (existing?.passwordHash && !reset) {
+    console.error(
+      "Cet admin a déjà un mot de passe. Relance avec --reset pour envoyer un nouveau lien.",
     );
     process.exit(1);
   }
@@ -44,7 +57,7 @@ async function main() {
       role: Role.ADMIN,
       activationToken: activation.hash,
       activationTokenExpiresAt: activation.expiresAt,
-      passwordHash: null,
+      ...(reset ? { passwordHash: null } : {}),
     },
   });
 

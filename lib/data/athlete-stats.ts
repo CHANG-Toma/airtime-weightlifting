@@ -126,6 +126,7 @@ export async function getAthleteStats(athleteId: string) {
       guardianContact: athlete.profile?.guardianContact ?? null,
       inviteSentAt: athlete.inviteSentAt,
       firstLoginAt: athlete.firstLoginAt,
+      hasPassword: Boolean(athlete.passwordHash),
     },
     competence,
     loadSuggestions: {

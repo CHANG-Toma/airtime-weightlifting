@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isDemoLoginEnabled } from "@/lib/auth/demo";
@@ -72,8 +73,12 @@ export async function loginWithPassword(
     : normalizeLoginEmail(String(formData.get("email") ?? ""));
 
   pruneRateLimitBuckets();
+  const headerStore = await headers();
+  const forwarded = headerStore.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = forwarded || headerStore.get("x-real-ip")?.trim() || "unknown";
+  const limitedIp = checkRateLimit(`login-ip:${ip}`, 30, 60_000);
   const limited = checkRateLimit(`login:${email || "unknown"}`, 10, 60_000);
-  if (!limited.ok) {
+  if (!limitedIp.ok || !limited.ok) {
     return {
       ok: false,
       message: "Trop de tentatives. Réessaie dans un instant.",
