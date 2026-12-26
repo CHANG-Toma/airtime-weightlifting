@@ -89,6 +89,7 @@ export async function createUserWithActivation(
     meta: { role: user.role, mode: sent.mode },
   });
 
+  revalidatePath("/dashboard/coach/comptes");
   revalidatePath("/dashboard/admin");
 
   if (sent.mode === "dev" && process.env.NODE_ENV !== "production") {
@@ -144,6 +145,7 @@ export async function resendUserActivation(
     meta: { mode: sent.mode },
   });
 
+  revalidatePath("/dashboard/coach/comptes");
   revalidatePath("/dashboard/admin");
 
   if (sent.mode === "dev" && process.env.NODE_ENV !== "production") {

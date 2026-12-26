@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Role } from "@prisma/client";
 import { applyEntryResultAndRecords } from "@/lib/competitions/results";
+import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -28,7 +28,7 @@ export async function saveCompetitionResults(
 ): Promise<ResultActionState> {
   let session;
   try {
-    session = await requireSession([Role.COACH]);
+    session = await requireSession([...COACH_STAFF_ROLES]);
   } catch {
     redirect("/mon-espace");
   }

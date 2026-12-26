@@ -8,6 +8,7 @@ import { hashInviteToken } from "@/lib/auth/invite-token";
 import { issueUserActivation } from "@/lib/auth/issue-activation";
 import { dashboardPathForRole } from "@/lib/auth/password-login";
 import { hashPassword } from "@/lib/auth/password";
+import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
 import { requireSession, setDemoSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -28,7 +29,7 @@ export type AcceptInviteState = {
 
 async function requireCoach() {
   try {
-    return await requireSession([Role.COACH]);
+    return await requireSession([...COACH_STAFF_ROLES]);
   } catch {
     redirect("/mon-espace");
   }

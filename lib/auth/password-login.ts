@@ -28,7 +28,7 @@ export function normalizeLoginEmail(raw: string): string {
 export function dashboardPathForRole(role: Role): string {
   switch (role) {
     case Role.ADMIN:
-      return "/dashboard/admin";
+      return "/dashboard/coach";
     case Role.ADHERENT:
       return "/dashboard/adherent";
     case Role.COACH:

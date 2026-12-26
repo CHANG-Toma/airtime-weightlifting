@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Role } from "@prisma/client";
 import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
 import {
   computeMinNextWeight,
@@ -17,6 +16,7 @@ import { applyEntryResultAndRecords } from "@/lib/competitions/results";
 import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
 import { pickNextLifter } from "@/lib/competitions/session-phase";
 import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
+import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -29,7 +29,7 @@ export type SessionActionState = {
 
 async function requireStaff() {
   try {
-    return await requireSession([Role.COACH]);
+    return await requireSession([...COACH_STAFF_ROLES]);
   } catch {
     redirect("/mon-espace");
   }

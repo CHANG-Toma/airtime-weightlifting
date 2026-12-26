@@ -2,6 +2,7 @@ export const dashboardCopy = {
   adherentTitle: "Mon suivi",
   coachTitle: "Admin",
   coachRole: "Coach",
+  adminRole: "Admin",
   logout: "Déconnexion",
   records: "Records",
   sessions: "Séances",
@@ -140,6 +141,7 @@ export const dashboardCopy = {
     athletes: "Adhérents",
     training: "Séances",
     competitions: "Compétition",
+    accounts: "Comptes",
   },
   overview: {
     title: "Accueil",
@@ -639,6 +641,12 @@ export const coachNavItems = [
     match: "prefix" as const,
   },
 ] as const;
+
+export const adminAccountsNavItem = {
+  href: "/dashboard/coach/comptes",
+  label: dashboardCopy.coachNav.accounts,
+  match: "prefix" as const,
+} as const;
 
 export const adherentNavItems = [
   {
