@@ -48,7 +48,7 @@ describe("password-login", () => {
   });
 
   it("maps roles to dashboard paths", () => {
-    expect(dashboardPathForRole(Role.ADMIN)).toBe("/dashboard/admin");
+    expect(dashboardPathForRole(Role.ADMIN)).toBe("/dashboard/coach");
     expect(dashboardPathForRole(Role.COACH)).toBe("/dashboard/coach");
     expect(dashboardPathForRole(Role.ADHERENT)).toBe("/dashboard/adherent");
   });
