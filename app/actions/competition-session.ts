@@ -56,6 +56,34 @@ async function loadCallingEntries(competitionId: string) {
 }
 
 /** Appelle le prochain selon l’ordre de charge → démarre le chrono. */
+/** Coupe la pause entre arraché et épaulé-jeté (coach). */
+export async function skipSessionPause(formData: FormData) {
+  await requireStaff();
+  const competitionId = String(formData.get("competitionId") ?? "");
+  if (!competitionId) return;
+
+  await clearExpiredResultHold(competitionId);
+
+  const competition = await prisma.competition.findUnique({
+    where: { id: competitionId },
+    select: { sessionPauseEndsAt: true },
+  });
+  if (!competition?.sessionPauseEndsAt) {
+    revalidateSession(competitionId);
+    return;
+  }
+
+  await prisma.competition.update({
+    where: { id: competitionId },
+    data: { sessionPauseEndsAt: new Date(0) },
+  });
+
+  const entries = (await loadCallingEntries(competitionId)) as CallingEntry[];
+  await syncCompetitionSessionPhase(competitionId, entries);
+
+  revalidateSession(competitionId);
+}
+
 export async function callNextLifter(formData: FormData) {
   await requireStaff();
   const competitionId = String(formData.get("competitionId") ?? "");

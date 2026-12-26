@@ -63,6 +63,24 @@ describe("resolveSessionPhase / ordre plateau mixte", () => {
     expect(next?.lift).toBe("snatch");
   });
 
+  it("passe aux hommes si les femmes n’ont plus d’essai déclaré en attente", () => {
+    const womanSnatch1Only = {
+      ...woman,
+      snatch1: 50,
+      snatch1Ok: true,
+      snatch2: null,
+      snatch3: null,
+    };
+    const phase = resolveSessionPhase([womanSnatch1Only, man], null);
+    expect(phase).toMatchObject({
+      kind: "lift",
+      platform: "men",
+      lift: "snatch",
+    });
+    const queue = listPhaseCallingQueue([womanSnatch1Only, man], null).queue;
+    expect(queue[0]?.entryId).toBe("m1");
+  });
+
   it("n’appelle pas les hommes tant que l’arraché femmes n’est pas fini", () => {
     const womanSnatchDone = {
       ...woman,

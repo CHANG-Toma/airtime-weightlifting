@@ -6,8 +6,10 @@ import {
   changeNextBarWeight,
   finalizeCompetitionEntry,
   markAttempt,
+  skipSessionPause,
   type SessionActionState,
 } from "@/app/actions/competition-session";
+import { SessionPhaseStrip } from "@/components/dashboard/SessionPhaseStrip";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatKg } from "@/components/dashboard/format";
 import { computeCompetitionTotal } from "@/lib/analysis/prediction";
@@ -228,6 +230,12 @@ export function SessionAttemptBoard({
     startTransition(() => callNextLifter(formData));
   }
 
+  function skipPause() {
+    const formData = new FormData();
+    formData.set("competitionId", competitionId);
+    startTransition(() => skipSessionPause(formData));
+  }
+
   const liveTotal = called
     ? computeCompetitionTotal(
         [called.snatch1, called.snatch2, called.snatch3],
@@ -245,8 +253,22 @@ export function SessionAttemptBoard({
         : null;
   const editFocus = editTarget ? nextLiveAttempt(editTarget) : null;
 
+  const queueBlocked =
+    canCallNext && callingQueue.length === 0 && !inPause && !phaseDone;
+
+  const primaryCallLabel = nextInQueue
+    ? copy.callNextPrimary(
+        nextInQueue.name,
+        nextInQueue.weight,
+        nextInQueue.attempt,
+        liftLabel(nextInQueue.lift),
+      )
+    : copy.callNext;
+
   return (
     <div className="flex flex-col gap-4">
+      <SessionPhaseStrip sessionPhase={sessionPhase} />
+
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-2">
           <button
@@ -273,14 +295,23 @@ export function SessionAttemptBoard({
           <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
             {copy.queueTitle}
           </h3>
-          {canCallNext ? (
+          {inPause ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={skipPause}
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {copy.skipPause}
+            </button>
+          ) : canCallNext ? (
             <button
               type="button"
               disabled={pending || !nextInQueue}
               onClick={callNext}
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-50"
+              className="inline-flex min-h-11 max-w-[min(100%,14rem)] items-center justify-center rounded-xl bg-navy px-3 text-xs font-medium leading-snug text-white disabled:opacity-50 sm:max-w-none sm:px-4 sm:text-sm"
             >
-              {copy.callNext}
+              {primaryCallLabel}
             </button>
           ) : liveClockStartedAt ? (
             <p className="text-sm font-medium text-navy">
@@ -306,7 +337,22 @@ export function SessionAttemptBoard({
           <p className="mt-1 text-xs text-muted">{copy.resultHold}</p>
         ) : null}
         {inPause ? (
-          <p className="mt-1 text-xs text-muted">{copy.phasePauseHint}</p>
+          <p className="mt-1 text-xs text-muted">{copy.skipPauseHint}</p>
+        ) : null}
+
+        {queueBlocked ? (
+          <p className="mt-2 text-sm text-amber-800">{copy.queueBlockedHint}</p>
+        ) : null}
+
+        {canCallNext && nextInQueue && !queueBlocked ? (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={callNext}
+            className="mt-4 inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-navy px-4 text-center text-sm font-medium leading-snug text-white disabled:opacity-50 sm:text-base"
+          >
+            {primaryCallLabel}
+          </button>
         ) : null}
 
         {inPause || phaseDone ? (
