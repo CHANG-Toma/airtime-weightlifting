@@ -706,6 +706,7 @@ export async function getCompetitionSession(competitionId: string) {
       location: competition.location,
       liveEntryId,
       liveClockStartedAt,
+      lastCalledEntryId: competition.lastCalledEntryId,
       barFloorKg: competition.barFloorKg,
       sessionPauseEndsAt: synced.pauseEndsAt,
       sessionPhaseKey: synced.phaseKey,
