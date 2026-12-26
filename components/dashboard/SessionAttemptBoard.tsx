@@ -6,9 +6,11 @@ import {
   changeNextBarWeight,
   finalizeCompetitionEntry,
   markAttempt,
+  setCompetitionJudgeCount,
   skipSessionPause,
   type SessionActionState,
 } from "@/app/actions/competition-session";
+import { RefereeLights } from "@/components/dashboard/RefereeLights";
 import { SessionPhaseStrip } from "@/components/dashboard/SessionPhaseStrip";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { formatKg } from "@/components/dashboard/format";
@@ -25,10 +27,12 @@ import {
   nextLiveAttempt,
   type LiveAttemptFocus,
 } from "@/lib/competitions/live-attempt";
+import { resolveJudgeDecision } from "@/lib/competitions/judge-majority";
 import {
   isBackToBackCalling,
   type SessionPhase,
 } from "@/lib/competitions/session-phase";
+import type { JudgeCount } from "@/lib/competitions/judge-count";
 import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
 import { JudgeSeatLinksBlock } from "@/components/dashboard/JudgeSeatLinksBlock";
 
@@ -103,6 +107,7 @@ export function SessionAttemptBoard({
   resultHoldActive = false,
   resultHoldSuccess = null,
   judgeSeatUrls = [],
+  judgeCount = 3 as JudgeCount,
 }: {
   competitionId: string;
   entries: Entry[];
@@ -115,6 +120,7 @@ export function SessionAttemptBoard({
   resultHoldActive?: boolean;
   resultHoldSuccess?: boolean | null;
   judgeSeatUrls?: { seat: 1 | 2 | 3; url: string }[];
+  judgeCount?: JudgeCount;
 }) {
   const copy = dashboardCopy.sessionPage;
   const [pending, startTransition] = useTransition();
@@ -236,6 +242,24 @@ export function SessionAttemptBoard({
     startTransition(() => skipSessionPause(formData));
   }
 
+  function changeJudgeCount(next: JudgeCount) {
+    const formData = new FormData();
+    formData.set("competitionId", competitionId);
+    formData.set("judgeCount", String(next));
+    startTransition(() => setCompetitionJudgeCount(formData));
+  }
+
+  const judgeDecision = useMemo(
+    () => resolveJudgeDecision(liveVotes, judgeCount),
+    [liveVotes, judgeCount],
+  );
+  const judgeTie =
+    judgeDecision.kind === "tie" &&
+    clockActive &&
+    focus?.ok == null;
+  const canChangeJudgeCount =
+    !liveClockStartedAt && !resultHoldActive && !phaseDone;
+
   const liveTotal = called
     ? computeCompetitionTotal(
         [called.snatch1, called.snatch2, called.snatch3],
@@ -269,8 +293,40 @@ export function SessionAttemptBoard({
     <div className="flex flex-col gap-4">
       <SessionPhaseStrip sessionPhase={sessionPhase} />
 
+      <section className="rounded-2xl border border-border bg-surface px-4 py-3">
+        <p className="text-xs font-medium uppercase tracking-[0.1em] text-navy">
+          {copy.judgeCountLabel}
+        </p>
+        <div className="mt-2 flex gap-2">
+          <button
+            type="button"
+            disabled={!canChangeJudgeCount || pending || judgeCount === 2}
+            onClick={() => changeJudgeCount(2)}
+            className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
+              judgeCount === 2
+                ? "bg-navy text-white"
+                : "border border-border text-ink"
+            }`}
+          >
+            {copy.judgeCountTwo}
+          </button>
+          <button
+            type="button"
+            disabled={!canChangeJudgeCount || pending || judgeCount === 3}
+            onClick={() => changeJudgeCount(3)}
+            className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
+              judgeCount === 3
+                ? "bg-navy text-white"
+                : "border border-border text-ink"
+            }`}
+          >
+            {copy.judgeCountThree}
+          </button>
+        </div>
+        <p className="mt-1.5 text-xs text-muted">{copy.judgeCountHint}</p>
+      </section>
+
       <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-2">
           <button
             type="button"
             title={copy.openDisplayHint}
@@ -287,7 +343,6 @@ export function SessionAttemptBoard({
             {copy.openDisplay}
           </button>
           <JudgeSeatLinksBlock judgeSeatUrls={judgeSeatUrls} />
-        </div>
       </div>
 
       <section className="rounded-3xl border border-border bg-surface p-4">
@@ -473,9 +528,29 @@ export function SessionAttemptBoard({
                 {focus.weight}
                 <span className="ml-1 text-lg text-muted">kg</span>
               </p>
-              <p className="mt-2 text-center text-xs text-muted">
-                {copy.judgesWaiting(liveVotes.length)}
+              <div className="mt-4">
+                <RefereeLights
+                  ok={focus.ok}
+                  votes={liveVotes}
+                  judgeCount={judgeCount}
+                  variant="compact"
+                />
+              </div>
+              <p className="mt-3 text-center text-xs text-muted">
+                {copy.judgesWaiting(liveVotes.length, judgeCount)}
               </p>
+
+              {judgeTie ? (
+                <div
+                  className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-center"
+                  role="status"
+                >
+                  <p className="text-sm font-medium text-amber-950">
+                    {copy.judgeTieTitle}
+                  </p>
+                  <p className="mt-1 text-xs text-amber-900">{copy.judgeTieHint}</p>
+                </div>
+              ) : null}
 
               <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
                 {copy.coachOverride}

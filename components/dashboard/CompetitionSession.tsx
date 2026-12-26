@@ -18,9 +18,11 @@ const LIVE_POLL_MS = 2000;
 export function CompetitionSession({
   data,
   judgeSeatUrls = [],
+  judgeCount = 3,
 }: {
   data: Data;
   judgeSeatUrls?: { seat: 1 | 2 | 3; url: string }[];
+  judgeCount?: 2 | 3;
 }) {
   const copy = dashboardCopy.sessionPage;
   const router = useRouter();
@@ -181,6 +183,7 @@ export function CompetitionSession({
           resultHoldActive={data.resultHoldActive}
           resultHoldSuccess={data.competition.resultHoldSuccess}
           judgeSeatUrls={judgeSeatUrls}
+          judgeCount={data.competition.judgeCount}
         />
       ) : null}
     </div>

@@ -37,7 +37,10 @@ export default async function CompetitionSessionPage({ params }: PageProps) {
   if (!data) notFound();
 
   const origin = await resolveAppOrigin();
-  const judgeSeatUrls = buildJudgeSeatUrls(id, origin) ?? [];
+  const judgeSeatUrls =
+    buildJudgeSeatUrls(id, origin, {
+      judgeCount: data.competition.judgeCount,
+    }) ?? [];
 
   return <CompetitionSession data={data} judgeSeatUrls={judgeSeatUrls} />;
 }

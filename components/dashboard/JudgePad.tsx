@@ -9,6 +9,10 @@ import {
   type JudgeVoteState,
 } from "@/app/actions/judge-votes";
 import { dashboardCopy } from "@/components/dashboard/copy";
+import {
+  isJudgeSeatActive,
+  normalizeJudgeCount,
+} from "@/lib/competitions/judge-count";
 import { buildJudgeLights } from "@/lib/competitions/judge-majority";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import type { getCompetitionJudgePanel } from "@/lib/data/dashboard";
@@ -36,6 +40,9 @@ export function JudgePad({
 }) {
   const router = useRouter();
   const copy = dashboardCopy.judgePad;
+  const judgeCount = normalizeJudgeCount(data.competition.judgeCount);
+  const seatInactive =
+    claimSeat != null && !isJudgeSeatActive(claimSeat, judgeCount);
   const [seat, setSeat] = useState<JudgeSlot | null>(claimedSeat);
   const [voteState, voteAction, votePending] = useActionState(
     submitJudgeVote,
@@ -64,12 +71,20 @@ export function JudgePad({
 
   // Auto-claim depuis le lien coach (?seat=&t=).
   useEffect(() => {
-    if (seat != null || !claimSeat || !claimToken || claimPending) return;
+    if (
+      seat != null ||
+      !claimSeat ||
+      !claimToken ||
+      claimPending ||
+      seatInactive
+    ) {
+      return;
+    }
     const form = document.getElementById(
       "judge-claim-form",
     ) as HTMLFormElement | null;
     form?.requestSubmit();
-  }, [seat, claimSeat, claimToken, claimPending]);
+  }, [seat, claimSeat, claimToken, claimPending, seatInactive]);
 
   const entry = data.entry;
   const focus = useMemo(
@@ -92,7 +107,7 @@ export function JudgePad({
     if (voteState.decided) setDecidedForAttempt(attemptKey);
   }, [voteState.decided, voteState.message, attemptKey]);
 
-  const lights = buildJudgeLights(data.votes);
+  const lights = buildJudgeLights(data.votes, judgeCount);
   const myVote =
     seat == null
       ? null
@@ -123,6 +138,12 @@ export function JudgePad({
             <input type="hidden" name="token" value={claimToken} />
             <button type="submit">{copy.activating}</button>
           </form>
+        ) : null}
+
+        {seatInactive ? (
+          <p className="rounded-2xl border border-border bg-surface px-4 py-4 text-center text-sm text-ink">
+            {copy.seatInactiveTwoJudges}
+          </p>
         ) : null}
 
         {claimPending ? (

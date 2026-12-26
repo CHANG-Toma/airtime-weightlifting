@@ -176,6 +176,8 @@ model Competition {
   resultHoldAttempt  Int?
   resultHoldSuccess  Boolean?
   resultHoldWeight   Float?
+  /** Juges en plateau : 2 ou 3 (défaut 3). */
+  judgeCount         Int       @default(3)
   createdAt     DateTime  @default(now())
 
   entries    CompetitionEntry[]
