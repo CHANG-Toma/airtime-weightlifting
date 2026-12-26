@@ -209,6 +209,11 @@ export function SessionAttemptBoard({
     return () => window.clearInterval(id);
   }, [sessionPhase]);
 
+  const judgeDecision = useMemo(
+    () => resolveJudgeDecision(liveVotes, judgeCount),
+    [liveVotes, judgeCount],
+  );
+
   if (entries.length === 0) {
     return <p className="text-sm text-muted">{copy.noPresent}</p>;
   }
@@ -249,10 +254,6 @@ export function SessionAttemptBoard({
     startTransition(() => setCompetitionJudgeCount(formData));
   }
 
-  const judgeDecision = useMemo(
-    () => resolveJudgeDecision(liveVotes, judgeCount),
-    [liveVotes, judgeCount],
-  );
   const judgeTie =
     judgeDecision.kind === "tie" &&
     clockActive &&
