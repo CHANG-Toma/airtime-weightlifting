@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { SessionAnnounceForm } from "@/components/dashboard/SessionAnnounceForm";
 import { SessionAttemptBoard } from "@/components/dashboard/SessionAttemptBoard";
 import { SessionPresenceList } from "@/components/dashboard/SessionPresenceList";
@@ -12,6 +13,8 @@ import type { getCompetitionSession } from "@/lib/data/dashboard";
 type Data = NonNullable<Awaited<ReturnType<typeof getCompetitionSession>>>;
 type Step = "presence" | "announce" | "live";
 
+const LIVE_POLL_MS = 2000;
+
 export function CompetitionSession({
   data,
   judgeSeatUrls = [],
@@ -20,7 +23,14 @@ export function CompetitionSession({
   judgeSeatUrls?: { seat: 1 | 2 | 3; url: string }[];
 }) {
   const copy = dashboardCopy.sessionPage;
+  const router = useRouter();
   const [step, setStep] = useState<Step>("presence");
+
+  useEffect(() => {
+    if (step !== "live") return;
+    const id = window.setInterval(() => router.refresh(), LIVE_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [step, router]);
 
   const presentCount = data.entries.filter((e) => e.present === true).length;
   const markedCount = data.entries.filter((e) => e.present != null).length;
