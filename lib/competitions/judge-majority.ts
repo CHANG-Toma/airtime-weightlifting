@@ -1,8 +1,4 @@
-import {
-  type JudgeCount,
-  judgeSlots,
-  normalizeJudgeCount,
-} from "@/lib/competitions/judge-count";
+import { judgeSlots, normalizeJudgeCount } from "@/lib/competitions/judge-count";
 
 export type JudgeSlot = 1 | 2 | 3;
 
