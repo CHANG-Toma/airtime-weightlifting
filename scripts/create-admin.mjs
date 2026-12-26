@@ -5,6 +5,16 @@
 import { createHash, randomBytes } from "node:crypto";
 import { PrismaClient, Role } from "@prisma/client";
 import nodemailer from "nodemailer";
+import {
+  activationEmailSubject,
+  buildActivationEmailBodies,
+} from "../lib/email/activation-email-bodies.mjs";
+
+const SITE = {
+  name: "AirTime Weightlifting",
+  tagline: "Haltérophilie, Bois-d'Arcy",
+  contactEmail: "contact@airtime-training.fr",
+};
 
 const prisma = new PrismaClient();
 const ACTIVATION_TTL_MS = 1000 * 60 * 60 * 48;
@@ -44,7 +54,7 @@ function smtpConfigured() {
   );
 }
 
-async function sendActivationEmail({ to, rawToken }) {
+async function sendActivationEmail({ to, name, rawToken }) {
   const activationUrl = `${appBaseUrl()}/activer/${rawToken}`;
 
   if (!smtpConfigured()) {
@@ -68,19 +78,20 @@ async function sendActivationEmail({ to, rawToken }) {
         : undefined,
   });
 
+  const { text, html } = buildActivationEmailBodies({
+    name: name ?? "",
+    activationUrl,
+    siteName: SITE.name,
+    siteTagline: SITE.tagline,
+    contactEmail: SITE.contactEmail,
+  });
+
   await transporter.sendMail({
     from: mailFromAddress(),
     to,
-    subject: "AirTime Weightlifting - Définir ton mot de passe",
-    text: [
-      "Bonjour,",
-      "",
-      "Ton compte AirTime Weightlifting est prêt.",
-      "Définis ton mot de passe avec ce lien (valable 48 h) :",
-      activationUrl,
-      "",
-      "AirTime Weightlifting",
-    ].join("\n"),
+    subject: activationEmailSubject(SITE.name),
+    text,
+    html,
   });
 
   return { mode: "email" };
@@ -133,7 +144,7 @@ async function main() {
     },
   });
 
-  const sent = await sendActivationEmail({ to: email, rawToken: raw });
+  const sent = await sendActivationEmail({ to: email, name, rawToken: raw });
   if (sent.mode === "dev") {
     console.log(`Admin créé ou mis à jour pour ${email}.`);
     console.log(`Lien d’activation : ${sent.activationUrl}`);
