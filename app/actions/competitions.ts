@@ -83,12 +83,16 @@ export async function createCompetition(
     entryDeadline.setDate(entryDeadline.getDate() - 7);
   }
 
+  const judgeCountRaw = Number(formData.get("judgeCount"));
+  const judgeCount = judgeCountRaw === 2 ? 2 : 3;
+
   await prisma.competition.create({
     data: {
       name: input.name,
       date: input.date,
       location: input.location,
       entryDeadline,
+      judgeCount,
     },
   });
 

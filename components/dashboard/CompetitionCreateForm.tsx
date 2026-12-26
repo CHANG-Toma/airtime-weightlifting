@@ -131,6 +131,30 @@ export function CompetitionCreateForm() {
                         className={fieldClass}
                       />
                     </label>
+                    <fieldset className="block sm:col-span-3">
+                      <legend className={labelClass}>{copy.judgeCount}</legend>
+                      <div className="mt-2 flex flex-wrap gap-3">
+                        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+                          <input
+                            type="radio"
+                            name="judgeCount"
+                            value="3"
+                            defaultChecked
+                            className="size-4"
+                          />
+                          {copy.judgeCountThree}
+                        </label>
+                        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+                          <input
+                            type="radio"
+                            name="judgeCount"
+                            value="2"
+                            className="size-4"
+                          />
+                          {copy.judgeCountTwo}
+                        </label>
+                      </div>
+                    </fieldset>
                   </div>
                   <p className="mt-2 text-xs text-muted">
                     {copy.entryDeadlineHint}
