@@ -10,10 +10,17 @@ import { site } from "@/lib/site";
 
 type CoachShellProps = {
   userName: string;
+  roleLabel: string;
+  showAccountsNav?: boolean;
   children: ReactNode;
 };
 
-export function CoachShell({ userName, children }: CoachShellProps) {
+export function CoachShell({
+  userName,
+  roleLabel,
+  showAccountsNav,
+  children,
+}: CoachShellProps) {
   const firstName = userName.split(" ")[0] ?? userName;
 
   return (
@@ -39,12 +46,12 @@ export function CoachShell({ userName, children }: CoachShellProps) {
             {dashboardCopy.coachTitle}
           </p>
           <p className="mt-0.5 truncate text-xs text-muted">
-            {firstName} / {dashboardCopy.coachRole}
+            {firstName} / {roleLabel}
           </p>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-          <CoachSidebarNav />
+          <CoachSidebarNav showAccountsNav={showAccountsNav} />
         </div>
 
         <div className="shrink-0 space-y-1 border-t border-border p-2">
@@ -75,7 +82,7 @@ export function CoachShell({ userName, children }: CoachShellProps) {
               {site.shortName}
             </Link>
             <p className="truncate text-sm text-muted">
-              {firstName} / {dashboardCopy.coachRole}
+              {firstName} / {roleLabel}
             </p>
           </div>
           <form action={logoutDemo}>
@@ -93,7 +100,7 @@ export function CoachShell({ userName, children }: CoachShellProps) {
         {children}
       </div>
 
-      <CoachBottomNav />
+      <CoachBottomNav showAccountsNav={showAccountsNav} />
     </div>
   );
 }

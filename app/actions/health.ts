@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
+import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { parseHealthForm } from "@/lib/validation/forms";
@@ -17,7 +18,7 @@ export async function updateAthleteHealth(
   formData: FormData,
 ): Promise<HealthActionState> {
   try {
-    await requireSession([Role.COACH]);
+    await requireSession([...COACH_STAFF_ROLES]);
   } catch {
     redirect("/mon-espace");
   }

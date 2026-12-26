@@ -2,7 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { coachNavItems } from "@/components/dashboard/copy";
+import {
+  adminAccountsNavItem,
+  coachNavItems,
+} from "@/components/dashboard/copy";
+
+type CoachNavProps = {
+  showAccountsNav?: boolean;
+};
+
+function resolveNavItems(showAccountsNav?: boolean) {
+  if (!showAccountsNav) return coachNavItems;
+  return [...coachNavItems, adminAccountsNavItem];
+}
 
 function isActive(pathname: string, href: string, match: "exact" | "prefix") {
   if (match === "exact") return pathname === href;
@@ -48,6 +60,14 @@ function NavIcon({ kind }: { kind: string }) {
           <path d="M12 12v3.5M9.5 19.5h5" />
         </svg>
       );
+    case "accounts":
+      return (
+        <svg {...common}>
+          <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" />
+          <path d="M4.5 19.5a7.5 7.5 0 0 1 15 0" />
+          <path d="M18.5 8.5v6M21.5 11.5h-6" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -58,14 +78,16 @@ const iconByHref: Record<string, string> = {
   "/dashboard/coach/adherents": "athletes",
   "/dashboard/coach/entrainement": "training",
   "/dashboard/coach/competitions": "competitions",
+  "/dashboard/coach/comptes": "accounts",
 };
 
-export function CoachSidebarNav() {
+export function CoachSidebarNav({ showAccountsNav }: CoachNavProps) {
   const pathname = usePathname();
+  const items = resolveNavItems(showAccountsNav);
 
   return (
-    <nav aria-label="Navigation admin" className="flex flex-col gap-0.5">
-      {coachNavItems.map((item) => {
+    <nav aria-label="Navigation coach" className="flex flex-col gap-0.5">
+      {items.map((item) => {
         const active = isActive(pathname, item.href, item.match);
         return (
           <Link
@@ -86,17 +108,18 @@ export function CoachSidebarNav() {
   );
 }
 
-export function CoachBottomNav() {
+export function CoachBottomNav({ showAccountsNav }: CoachNavProps) {
   const pathname = usePathname();
+  const items = resolveNavItems(showAccountsNav);
 
   return (
     <nav
-      aria-label="Navigation admin"
+      aria-label="Navigation coach"
       suppressHydrationWarning
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1">
-        {coachNavItems.map((item) => {
+        {items.map((item) => {
           const active = isActive(pathname, item.href, item.match);
           return (
             <li key={item.href} className="min-w-0 flex-1">
