@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CoachLoginForm } from "@/components/auth/CoachLoginForm";
 import { DemoLoginButtons } from "@/components/auth/DemoLoginButtons";
 import { espaceCopy } from "@/components/auth/copy";
+import { isDemoLoginEnabled } from "@/lib/auth/demo";
 import { site } from "@/lib/site";
 
 export function EspaceLogin() {
@@ -69,7 +71,7 @@ export function EspaceLogin() {
           </h2>
 
           <div className="mt-8 sm:mt-10">
-            <DemoLoginButtons />
+            {isDemoLoginEnabled() ? <DemoLoginButtons /> : <CoachLoginForm />}
           </div>
         </div>
       </div>

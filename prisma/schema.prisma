@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADHERENT
   COACH
+  ADMIN
 }
 
 enum Exercise {
@@ -52,7 +53,12 @@ model User {
   email                String    @unique
   name                 String
   role                 Role
-  /** Token one-shot pour la première connexion (lien mail). */
+  /** Mot de passe (scrypt), après activation ou create-coach. */
+  passwordHash         String?
+  /** Token d'activation mot de passe (admin). */
+  activationToken          String?   @unique
+  activationTokenExpiresAt DateTime?
+  /** Token one-shot pour la première connexion (lien mail coach). */
   inviteToken          String?   @unique
   inviteTokenExpiresAt DateTime?
   inviteSentAt         DateTime?

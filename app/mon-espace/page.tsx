@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Role } from "@prisma/client";
 import { EspaceLogin } from "@/components/auth/EspaceLogin";
 import { espaceCopy } from "@/components/auth/copy";
+import { dashboardPathForRole } from "@/lib/auth/password-login";
 import { getSession } from "@/lib/auth/session";
 
 export const instant = false;
@@ -15,8 +15,7 @@ export const metadata: Metadata = {
 
 export default async function MonEspacePage() {
   const session = await getSession();
-  if (session?.role === Role.ADHERENT) redirect("/dashboard/adherent");
-  if (session) redirect("/dashboard/coach");
+  if (session) redirect(dashboardPathForRole(session.role));
 
   return (
     <main className="flex flex-1 flex-col">
