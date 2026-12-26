@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildJudgeSeatUrls,
   signJudgeSeatToken,
   verifyJudgeSeatToken,
 } from "@/lib/auth/judge-token";
@@ -26,5 +27,35 @@ describe("judge-token", () => {
     const parts = token.split(".");
     parts[parts.length - 2] = "3";
     expect(verifyJudgeSeatToken(parts.join("."), secret)).toBeNull();
+  });
+
+  it("builds three absolute signed urls", () => {
+    const env = {
+      NODE_ENV: "test",
+      SESSION_SECRET: secret,
+    } as NodeJS.ProcessEnv;
+    const urls = buildJudgeSeatUrls(
+      "comp_abc",
+      "https://haltero.club.example",
+      env,
+    );
+    expect(urls).toHaveLength(3);
+    for (const { seat, url } of urls ?? []) {
+      expect(url).toMatch(
+        new RegExp(
+          `^https://haltero\\.club\\.example/juge/comp_abc\\?seat=${seat}&t=`,
+        ),
+      );
+      const token = new URL(url).searchParams.get("t");
+      expect(verifyJudgeSeatToken(token ?? "", secret)?.judgeIndex).toBe(seat);
+    }
+  });
+
+  it("returns null when secret is missing", () => {
+    expect(
+      buildJudgeSeatUrls("comp_abc", "https://example.com", {
+        NODE_ENV: "production",
+      } as NodeJS.ProcessEnv),
+    ).toBeNull();
   });
 });
