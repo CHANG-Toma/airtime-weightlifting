@@ -13,7 +13,7 @@ const initialState: InviteActionState = { ok: false, message: "" };
 type AthleteInviteCardProps = {
   userId: string;
   inviteSentAt: Date | null;
-  firstLoginAt: Date | null;
+  hasPassword: boolean;
 };
 
 function formatInviteDate(value: Date) {
@@ -27,26 +27,13 @@ function formatInviteDate(value: Date) {
 export function AthleteInviteCard({
   userId,
   inviteSentAt,
-  firstLoginAt,
+  hasPassword,
 }: AthleteInviteCardProps) {
   const copy = dashboardCopy.athleteInvite;
   const [state, action, pending] = useActionState(
     sendAthleteInvite,
     initialState,
   );
-
-  if (firstLoginAt) {
-    return (
-      <section className="rounded-2xl border border-border bg-surface px-4 py-4">
-        <p className="font-display text-xs uppercase tracking-[0.14em] text-navy">
-          {copy.title}
-        </p>
-        <p className="mt-2 text-sm text-ink">
-          {copy.active} {formatInviteDate(firstLoginAt)}
-        </p>
-      </section>
-    );
-  }
 
   const alreadySent = inviteSentAt != null;
 
@@ -56,9 +43,11 @@ export function AthleteInviteCard({
         {copy.title}
       </p>
       <p className="mt-2 text-sm text-muted">
-        {alreadySent
-          ? `${copy.sent} ${formatInviteDate(inviteSentAt)}`
-          : copy.pending}
+        {hasPassword
+          ? copy.active
+          : alreadySent
+            ? `${copy.sent} ${formatInviteDate(inviteSentAt)}`
+            : copy.pending}
       </p>
 
       <form action={action} className="mt-4 flex flex-col gap-3">
@@ -67,16 +56,18 @@ export function AthleteInviteCard({
           type="submit"
           disabled={pending}
           className={
-            alreadySent
+            alreadySent || hasPassword
               ? `${secondaryClass} w-full`
               : `${submitClass} sm:w-full`
           }
         >
           {pending
             ? copy.sending
-            : alreadySent
-              ? copy.resend
-              : copy.send}
+            : hasPassword
+              ? copy.reset
+              : alreadySent
+                ? copy.resend
+                : copy.send}
         </button>
       </form>
 

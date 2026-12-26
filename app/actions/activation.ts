@@ -1,24 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { hashActivationToken } from "@/lib/auth/activation-token";
 import { dashboardPathForRole } from "@/lib/auth/password-login";
 import { hashPassword } from "@/lib/auth/password";
 import { setDemoSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/security/rate-limit";
-
-const activationSchema = z
-  .object({
-    password: z.string().min(12).max(256),
-    passwordConfirm: z.string().min(12).max(256),
-  })
-  .refine((data) => data.password === data.passwordConfirm, {
-    message: "Les mots de passe ne correspondent pas.",
-    path: ["passwordConfirm"],
-  });
+import { newPasswordSchema } from "@/lib/validation/password";
 
 export type ActivationState = {
   ok: boolean;
@@ -26,6 +17,7 @@ export type ActivationState = {
 };
 
 export async function peekActivation(rawToken: string): Promise<{ valid: boolean }> {
+  await connection();
   const token = rawToken.trim();
   if (!token || token.length > 128) return { valid: false };
 
@@ -59,7 +51,7 @@ export async function activateAccountWithPassword(
     return { ok: false, message: "Trop de tentatives. Réessaie dans un instant." };
   }
 
-  const parsed = activationSchema.safeParse({
+  const parsed = newPasswordSchema.safeParse({
     password: formData.get("password"),
     passwordConfirm: formData.get("passwordConfirm"),
   });
@@ -88,6 +80,8 @@ export async function activateAccountWithPassword(
       passwordHash,
       activationToken: null,
       activationTokenExpiresAt: null,
+      inviteToken: null,
+      inviteTokenExpiresAt: null,
       firstLoginAt: new Date(),
     },
   });

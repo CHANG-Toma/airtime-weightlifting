@@ -50,14 +50,19 @@ cd /opt/airtime-weightlifting
 cp .env.example .env
 # Éditer .env : POSTGRES_PASSWORD, SESSION_SECRET, APP_URL, SMTP, APP_PORT=3003
 docker compose -f docker-compose.prod.yml up -d --build
-ADMIN_EMAIL=… ADMIN_NAME=… npm run create-admin
-# puis définir le mot de passe via le lien reçu (ou affiché en local sans SMTP)
-# Option : COACH_EMAIL=… COACH_NAME=… COACH_PASSWORD=… npm run create-coach
+docker compose -f docker-compose.prod.yml exec app \
+  node scripts/create-admin.mjs --email admin@exemple.fr --name "Prénom Nom"
+# puis définir le mot de passe via le lien reçu
+# Si l'admin a déjà un mot de passe : ajouter --reset pour renvoyer un lien
 ```
 
 - L’application écoute sur `127.0.0.1:3003` (ou `APP_PORT`), pas sur `0.0.0.0`.
 - Au démarrage, le conteneur exécute `prisma migrate deploy` puis lance Next.js. **Ne jamais lancer `prisma seed` en production.**
+- Les migrations `20260316*` / `20260317*` ont été renommées en `20261226*` pour respecter l’ordre chronologique. Une base déjà migrée sous les anciens noms doit mettre à jour `_prisma_migrations` avant le prochain `migrate deploy`.
+- Postgres n’est joignable que depuis le réseau Docker interne.
+- Contrôle santé : `GET /api/health`.
 - Domaine provisoire possible : `https://airtime.189-105-36-34.sslip.io`, puis `https://app.airtime-training.fr`.
+- Le déploiement CI part de la branche `main`. Merger `dev` vers `main` avant la mise en prod.
 
 ### Mises à jour
 
@@ -82,7 +87,7 @@ Le workflow `.github/workflows/deploy.yml` lance d’abord typecheck, lint, test
 
 Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, …) et `APP_URL` avec l’URL publique HTTPS. En local sans SMTP, les liens d’activation s’affichent dans le terminal (`create-admin`) ou dans l’espace admin après création d’un compte.
 
-L’admin crée les comptes coach et adhérent depuis `/dashboard/admin` ; chaque personne définit son mot de passe via `/activer/…`.
+L’admin crée les comptes coach et adhérent depuis `/dashboard/admin` ; chaque personne définit son mot de passe via `/activer/…`. L’admin peut renvoyer le lien ou réinitialiser un mot de passe depuis la même page. Le coach peut aussi envoyer l’activation depuis la fiche adhérent.
 
 ## Scripts
 
@@ -91,6 +96,7 @@ npm run db:generate
 npm run db:migrate
 npm run db:seed          # développement seulement
 npm run create-admin     # premier compte admin (lien d’activation par email)
+# En prod Docker : docker compose -f docker-compose.prod.yml exec app node scripts/create-admin.mjs --email … --name "…"
 npm run create-coach     # créer ou mettre à jour un coach avec mot de passe direct
 npm run db:studio
 npm run lint

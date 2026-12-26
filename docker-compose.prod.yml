@@ -18,8 +18,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    ports:
-      - "127.0.0.1:5432:5432"
     networks:
       - airtime_internal
 
@@ -33,6 +31,8 @@ services:
       - "127.0.0.1:${APP_PORT:-3003}:3000"
     environment:
       NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-airtime}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-airtime}?schema=public
       SESSION_SECRET: ${SESSION_SECRET:?Définir SESSION_SECRET}
       APP_URL: ${APP_URL:?Définir APP_URL}
@@ -41,10 +41,23 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
     networks:
       - airtime_internal
 

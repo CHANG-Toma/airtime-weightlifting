@@ -58,7 +58,7 @@ export async function sendActivationEmail(
     await transporter.sendMail({
       from: mailFromAddress(),
       to: input.to,
-      subject: `${site.name} — Définir ton mot de passe`,
+      subject: `${site.name} - Définir ton mot de passe`,
       text,
       html,
     });

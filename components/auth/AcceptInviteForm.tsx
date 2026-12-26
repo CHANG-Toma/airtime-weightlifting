@@ -5,6 +5,7 @@ import {
   acceptAthleteInvite,
   type AcceptInviteState,
 } from "@/app/actions/invite";
+import { activationCopy } from "@/components/auth/copy";
 import { dashboardCopy } from "@/components/dashboard/copy";
 import { site } from "@/lib/site";
 
@@ -50,19 +51,45 @@ export function AcceptInviteForm({
           {site.shortName}
         </p>
         <h1 className="mt-2 font-display text-3xl uppercase tracking-tight text-ink">
-          {copy.title}
+          {activationCopy.title}
         </h1>
-        <p className="mt-2 text-base text-muted">{copy.support}</p>
+        <p className="mt-2 text-base text-muted">{activationCopy.support}</p>
       </div>
 
       <form action={action} className="grid gap-3">
         <input type="hidden" name="token" value={token} />
+        <label className="grid gap-1.5">
+          <span className="text-sm font-medium text-ink">
+            {activationCopy.passwordLabel}
+          </span>
+          <input
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            className="h-12 w-full rounded-2xl border border-border bg-white px-4 text-base text-ink outline-none transition-colors focus:border-navy"
+          />
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-sm font-medium text-ink">
+            {activationCopy.passwordConfirmLabel}
+          </span>
+          <input
+            type="password"
+            name="passwordConfirm"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            className="h-12 w-full rounded-2xl border border-border bg-white px-4 text-base text-ink outline-none transition-colors focus:border-navy"
+          />
+        </label>
         <button
           type="submit"
           disabled={pending}
           className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
         >
-          {pending ? copy.activating : copy.confirm}
+          {pending ? activationCopy.submitting : activationCopy.submitLabel}
         </button>
       </form>
 
