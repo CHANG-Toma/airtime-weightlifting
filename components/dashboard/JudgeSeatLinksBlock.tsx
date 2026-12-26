@@ -216,8 +216,10 @@ function JudgeSeatQrModal({
 
 export function JudgeSeatLinksBlock({
   judgeSeatUrls,
+  variant = "default",
 }: {
   judgeSeatUrls: JudgeSeatUrl[];
+  variant?: "default" | "compact";
 }) {
   const copy = dashboardCopy.sessionPage;
   const [qrOpen, setQrOpen] = useState(false);
@@ -232,6 +234,27 @@ export function JudgeSeatLinksBlock({
       >
         {copy.openJudges}
       </button>
+    );
+  }
+
+  if (variant === "compact") {
+    return (
+      <>
+        <button
+          type="button"
+          title={copy.showJudgeQrHint}
+          onClick={() => setQrOpen(true)}
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-border px-3 text-sm font-medium text-ink"
+        >
+          {copy.toolsJudges}
+        </button>
+        {qrOpen ? (
+          <JudgeSeatQrModal
+            seatUrls={judgeSeatUrls}
+            onClose={() => setQrOpen(false)}
+          />
+        ) : null}
+      </>
     );
   }
 

@@ -31,14 +31,16 @@ export async function applyAttemptDecision(options: {
     progression: { increment: 1 },
   };
 
-  /** IWF 6.6.3 : après un bon, l’essai suivant est au minimum +1 kg. */
-  if (options.success && options.attempt < 3) {
+  /** IWF 3.3.3.3 / 3.3.3.4 : pré-remplir l’essai suivant (+1 kg ou même barre). */
+  if (options.attempt < 3 && Number.isFinite(currentWeight)) {
     const nextAttempt = (options.attempt + 1) as AttemptNumber;
     const nextField = weightFieldFor(options.lift, nextAttempt);
-    const declaredNext = existing[nextField];
-    if (declaredNext != null && Number.isFinite(currentWeight)) {
-      const minNext = currentWeight + 1;
-      if (declaredNext + 1e-9 < minNext) {
+    const nextOkField = attemptOkField[options.lift][nextAttempt];
+    const nextAlreadyJudged = existing[nextOkField] != null;
+    if (!nextAlreadyJudged) {
+      const minNext = options.success ? currentWeight + 1 : currentWeight;
+      const declaredNext = existing[nextField];
+      if (declaredNext == null || declaredNext + 1e-9 < minNext) {
         data[nextField] = minNext;
       }
     }
