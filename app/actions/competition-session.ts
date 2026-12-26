@@ -56,6 +56,47 @@ async function loadCallingEntries(competitionId: string) {
 }
 
 /** Appelle le prochain selon l’ordre de charge → démarre le chrono. */
+/** Bascule 2 ou 3 juges (entre essais, pas de chrono ni résultat affiché). */
+export async function setCompetitionJudgeCount(formData: FormData) {
+  await requireStaff();
+  const competitionId = String(formData.get("competitionId") ?? "");
+  const countRaw = Number(formData.get("judgeCount"));
+  if (!competitionId || (countRaw !== 2 && countRaw !== 3)) return;
+
+  await clearExpiredResultHold(competitionId);
+
+  const competition = await prisma.competition.findUnique({
+    where: { id: competitionId },
+    select: {
+      liveClockStartedAt: true,
+      liveEntryId: true,
+      resultHoldUntil: true,
+    },
+  });
+  if (!competition) return;
+
+  if (
+    competition.liveClockStartedAt ||
+    isResultHoldActive(competition.resultHoldUntil)
+  ) {
+    revalidateSession(competitionId);
+    return;
+  }
+
+  if (countRaw === 2) {
+    await prisma.competitionJudgeVote.deleteMany({
+      where: { competitionId, judgeIndex: 3 },
+    });
+  }
+
+  await prisma.competition.update({
+    where: { id: competitionId },
+    data: { judgeCount: countRaw },
+  });
+
+  revalidateSession(competitionId);
+}
+
 /** Coupe la pause entre arraché et épaulé-jeté (coach). */
 export async function skipSessionPause(formData: FormData) {
   await requireStaff();

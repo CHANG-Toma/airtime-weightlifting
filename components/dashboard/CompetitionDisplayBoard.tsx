@@ -10,7 +10,7 @@ import {
   WARNING_AT_SECONDS,
 } from "@/lib/competitions/attempt-clock";
 import { warmBoardAudio } from "@/lib/competitions/board-tone";
-import { buildJudgeLights } from "@/lib/competitions/judge-majority";
+import { RefereeLights } from "@/components/dashboard/RefereeLights";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import {
   isBackToBackCalling,
@@ -62,51 +62,6 @@ function secondsRemaining(
   return Math.max(0, duration - elapsed);
 }
 
-function RefereeLights({
-  ok,
-  votes,
-}: {
-  ok: boolean | null;
-  votes: Array<{ judgeIndex: number; success: boolean }>;
-}) {
-  // Toujours les vrais votes individuels (pas de forçage des 3 voyants).
-  const lights = buildJudgeLights(votes);
-
-  return (
-    <div
-      className="flex items-center justify-center gap-10 sm:gap-14 md:gap-16"
-      aria-label={
-        ok === true
-          ? dashboardCopy.displayBoard.good
-          : ok === false
-            ? dashboardCopy.displayBoard.noLift
-            : dashboardCopy.displayBoard.waiting
-      }
-    >
-      {lights.map((light) => {
-        const tone =
-          light.success === true
-            ? "bg-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.65)]"
-            : light.success === false
-              ? "bg-red-500 shadow-[0_0_40px_rgba(239,68,68,0.65)]"
-              : "bg-white/25";
-        return (
-          <div
-            key={light.judgeIndex}
-            className="flex flex-col items-center gap-3 sm:gap-4"
-          >
-            <span
-              className={`size-14 rounded-full sm:size-20 md:size-24 ${tone}`}
-            />
-            <span className="font-display text-2xl tracking-[0.14em] text-white sm:text-3xl md:text-4xl">
-              {light.judgeIndex}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export function CompetitionDisplayBoard({ data }: { data: Data }) {
   const router = useRouter();
@@ -255,7 +210,11 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
           </p>
 
           <div className="flex min-h-0 flex-1 items-center justify-center">
-            <RefereeLights ok={focus?.ok ?? null} votes={data.votes} />
+            <RefereeLights
+              ok={focus?.ok ?? null}
+              votes={data.votes}
+              judgeCount={data.competition.judgeCount}
+            />
           </div>
         </main>
       ) : sessionPhase.kind === "pause" ? (
@@ -335,7 +294,11 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
           </div>
 
           <div className="flex min-h-0 flex-1 items-center justify-center">
-            <RefereeLights ok={focus?.ok ?? null} votes={data.votes} />
+            <RefereeLights
+              ok={focus?.ok ?? null}
+              votes={data.votes}
+              judgeCount={data.competition.judgeCount}
+            />
           </div>
         </main>
       )}

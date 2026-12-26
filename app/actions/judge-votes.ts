@@ -11,7 +11,11 @@ import {
   type JudgeSlot,
 } from "@/lib/auth/judge-token";
 import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
-import { resolveJudgeMajority } from "@/lib/competitions/judge-majority";
+import {
+  isJudgeSeatActive,
+  normalizeJudgeCount,
+} from "@/lib/competitions/judge-count";
+import { resolveJudgeDecision } from "@/lib/competitions/judge-majority";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
@@ -91,10 +95,21 @@ export async function claimJudgeSeat(
 
   const competition = await prisma.competition.findUnique({
     where: { id: competitionId },
-    select: { id: true },
+    select: { id: true, judgeCount: true },
   });
   if (!competition) {
     return { ok: false, message: "Compétition introuvable." };
+  }
+
+  const judgeCountClaim = normalizeJudgeCount(competition.judgeCount);
+  if (!isJudgeSeatActive(seatRaw, judgeCountClaim)) {
+    return {
+      ok: false,
+      message:
+        judgeCountClaim === 2
+          ? "Cette séance est en mode 2 juges. Seuls les sièges 1 et 2 sont actifs."
+          : "Siège juge invalide.",
+    };
   }
 
   const jar = await cookies();
@@ -172,6 +187,17 @@ export async function submitJudgeVote(
     return { ok: false, message: "Compétition introuvable." };
   }
 
+  const judgeCount = normalizeJudgeCount(competition.judgeCount);
+  if (!isJudgeSeatActive(judgeIndex, judgeCount)) {
+    return {
+      ok: false,
+      message:
+        judgeCount === 2
+          ? "Cette séance est en mode 2 juges. Le siège 3 n’est pas utilisé."
+          : "Siège juge invalide.",
+    };
+  }
+
   if (isResultHoldActive(competition.resultHoldUntil)) {
     return { ok: false, message: "Résultat en cours d’affichage." };
   }
@@ -225,17 +251,23 @@ export async function submitJudgeVote(
     select: { judgeIndex: true, success: true },
   });
 
-  const majority = resolveJudgeMajority(votes);
-  if (majority == null) {
+  const decision = resolveJudgeDecision(votes, competition.judgeCount);
+  if (decision.kind === "pending" || decision.kind === "tie") {
     revalidateJudgeSurfaces(competitionId, entry.userId);
-    return { ok: true, message: "Vote enregistré." };
+    return {
+      ok: true,
+      message:
+        decision.kind === "tie"
+          ? "Égalité 1-1. Le coach tranche."
+          : "Vote enregistré.",
+    };
   }
 
   await applyAttemptDecision({
     entryId: entry.id,
     lift,
     attempt,
-    success: majority,
+    success: decision.success,
   });
 
   await writeAuditLog({
@@ -247,7 +279,7 @@ export async function submitJudgeVote(
       competitionId,
       lift,
       attempt,
-      success: majority,
+      success: decision.success,
       judgeIndex,
     },
   });
@@ -256,6 +288,6 @@ export async function submitJudgeVote(
   return {
     ok: true,
     decided: true,
-    message: majority ? "Bon (majorité)." : "Nul (majorité).",
+    message: decision.success ? "Bon (majorité)." : "Nul (majorité).",
   };
 }

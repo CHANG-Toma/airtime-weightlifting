@@ -34,11 +34,9 @@ describe("judge-token", () => {
       NODE_ENV: "test",
       SESSION_SECRET: secret,
     } as NodeJS.ProcessEnv;
-    const urls = buildJudgeSeatUrls(
-      "comp_abc",
-      "https://haltero.club.example",
+    const urls = buildJudgeSeatUrls("comp_abc", "https://haltero.club.example", {
       env,
-    );
+    });
     expect(urls).toHaveLength(3);
     for (const { seat, url } of urls ?? []) {
       expect(url).toMatch(
@@ -54,8 +52,21 @@ describe("judge-token", () => {
   it("returns null when secret is missing", () => {
     expect(
       buildJudgeSeatUrls("comp_abc", "https://example.com", {
-        NODE_ENV: "production",
-      } as NodeJS.ProcessEnv),
+        env: { NODE_ENV: "production" } as NodeJS.ProcessEnv,
+      }),
     ).toBeNull();
+  });
+
+  it("builds two urls when judgeCount is 2", () => {
+    const env = {
+      NODE_ENV: "test",
+      SESSION_SECRET: secret,
+    } as NodeJS.ProcessEnv;
+    const urls = buildJudgeSeatUrls("comp_abc", "https://example.com", {
+      env,
+      judgeCount: 2,
+    });
+    expect(urls).toHaveLength(2);
+    expect(urls?.map((item) => item.seat)).toEqual([1, 2]);
   });
 });
