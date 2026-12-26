@@ -50,10 +50,6 @@ cd /opt/airtime-weightlifting
 cp .env.example .env
 # Éditer .env : POSTGRES_PASSWORD, SESSION_SECRET, APP_URL, SMTP, APP_PORT=3003
 docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml exec app \
-  node scripts/create-admin.mjs --email admin@exemple.fr --name "Prénom Nom"
-# puis définir le mot de passe via le lien reçu
-# Si l'admin a déjà un mot de passe : ajouter --reset pour renvoyer un lien
 ```
 
 - L’application écoute sur `127.0.0.1:3003` (ou `APP_PORT`), pas sur `0.0.0.0`.
@@ -85,7 +81,7 @@ Le workflow `.github/workflows/deploy.yml` lance d’abord typecheck, lint, test
 
 ## Email (activation et invitations)
 
-Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, …) et `APP_URL` avec l’URL publique HTTPS. En local sans SMTP, les liens d’activation s’affichent dans le terminal (`create-admin`) ou dans l’espace admin après création d’un compte.
+Configurer SMTP dans `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, …) et `APP_URL` avec l’URL publique HTTPS. En local sans SMTP, les liens d’activation s’affichent dans l’espace admin après création d’un compte.
 
 L’admin crée les comptes coach et adhérent depuis `/dashboard/admin` ; chaque personne définit son mot de passe via `/activer/…`. L’admin peut renvoyer le lien ou réinitialiser un mot de passe depuis la même page. Le coach peut aussi envoyer l’activation depuis la fiche adhérent.
 
@@ -95,8 +91,6 @@ L’admin crée les comptes coach et adhérent depuis `/dashboard/admin` ; chaqu
 npm run db:generate
 npm run db:migrate
 npm run db:seed          # développement seulement
-npm run create-admin     # premier compte admin (lien d’activation par email)
-# En prod Docker : docker compose -f docker-compose.prod.yml exec app node scripts/create-admin.mjs --email … --name "…"
 npm run create-coach     # créer ou mettre à jour un coach avec mot de passe direct
 npm run db:studio
 npm run lint
