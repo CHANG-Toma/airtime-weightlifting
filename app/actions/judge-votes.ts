@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/judge-token";
 import { applyAttemptDecision } from "@/lib/competitions/apply-attempt";
 import {
+  inactiveJudgeSeatMessage,
   isJudgeSeatActive,
   normalizeJudgeCount,
 } from "@/lib/competitions/judge-count";
@@ -105,10 +106,7 @@ export async function claimJudgeSeat(
   if (!isJudgeSeatActive(seatRaw, judgeCountClaim)) {
     return {
       ok: false,
-      message:
-        judgeCountClaim === 2
-          ? "Cette séance est en mode 2 juges. Seuls les sièges 1 et 2 sont actifs."
-          : "Siège juge invalide.",
+      message: inactiveJudgeSeatMessage(judgeCountClaim),
     };
   }
 
@@ -191,10 +189,7 @@ export async function submitJudgeVote(
   if (!isJudgeSeatActive(judgeIndex, judgeCount)) {
     return {
       ok: false,
-      message:
-        judgeCount === 2
-          ? "Cette séance est en mode 2 juges. Le siège 3 n’est pas utilisé."
-          : "Siège juge invalide.",
+      message: inactiveJudgeSeatMessage(judgeCount),
     };
   }
 

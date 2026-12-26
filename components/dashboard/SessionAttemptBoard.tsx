@@ -301,6 +301,18 @@ export function SessionAttemptBoard({
         <div className="mt-2 flex gap-2">
           <button
             type="button"
+            disabled={!canChangeJudgeCount || pending || judgeCount === 1}
+            onClick={() => changeJudgeCount(1)}
+            className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
+              judgeCount === 1
+                ? "bg-navy text-white"
+                : "border border-border text-ink"
+            }`}
+          >
+            {copy.judgeCountOne}
+          </button>
+          <button
+            type="button"
             disabled={!canChangeJudgeCount || pending || judgeCount === 2}
             onClick={() => changeJudgeCount(2)}
             className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
