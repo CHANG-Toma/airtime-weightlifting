@@ -57,6 +57,19 @@ describe("judge-token", () => {
     ).toBeNull();
   });
 
+  it("builds one url when judgeCount is 1", () => {
+    const env = {
+      NODE_ENV: "test",
+      SESSION_SECRET: secret,
+    } as NodeJS.ProcessEnv;
+    const urls = buildJudgeSeatUrls("comp_abc", "https://example.com", {
+      env,
+      judgeCount: 1,
+    });
+    expect(urls).toHaveLength(1);
+    expect(urls?.map((item) => item.seat)).toEqual([1]);
+  });
+
   it("builds two urls when judgeCount is 2", () => {
     const env = {
       NODE_ENV: "test",

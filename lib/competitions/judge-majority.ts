@@ -24,6 +24,7 @@ function tallyVotes(votes: Array<{ success: boolean }>) {
 
 /**
  * Décision juges selon le mode plateau.
+ * - 1 juge : blanc → Bon, rouge → Nul (dès le vote).
  * - 3 juges : majorité 2/3 quand les 3 ont voté.
  * - 2 juges : 2 blancs ou 2 rouges → auto ; 1-1 → égalité (coach tranche).
  */
@@ -45,6 +46,10 @@ export function resolveJudgeDecision(
 
   const sample = active.slice(0, judgeCount);
   const { white, red } = tallyVotes(sample);
+
+  if (judgeCount === 1) {
+    return { kind: "decided", success: sample[0]?.success === true };
+  }
 
   if (judgeCount === 2) {
     if (white === 2) return { kind: "decided", success: true };
