@@ -1,0 +1,514 @@
+"use client";
+
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import {
+  callNextLifter,
+  changeNextBarWeight,
+  finalizeCompetitionEntry,
+  markAttempt,
+  type SessionActionState,
+} from "@/app/actions/competition-session";
+import { dashboardCopy } from "@/components/dashboard/copy";
+import { formatKg } from "@/components/dashboard/format";
+import { computeCompetitionTotal } from "@/lib/analysis/prediction";
+import {
+  ATTEMPT_SECONDS,
+  attemptClockDuration,
+  WARNING_AT_SECONDS,
+} from "@/lib/competitions/attempt-clock";
+import { warmBoardAudio } from "@/lib/competitions/board-tone";
+import type { CallingCandidate } from "@/lib/competitions/calling-order";
+import {
+  listLiveAttempts,
+  nextLiveAttempt,
+  type LiveAttemptFocus,
+} from "@/lib/competitions/live-attempt";
+import type { SessionPhase } from "@/lib/competitions/session-phase";
+import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
+
+type Entry = {
+  id: string;
+  status: string;
+  resultTotal: number | null;
+  lotNumber: number | null;
+  progression: number;
+  snatch1: number | null;
+  snatch2: number | null;
+  snatch3: number | null;
+  cleanJerk1: number | null;
+  cleanJerk2: number | null;
+  cleanJerk3: number | null;
+  snatch1Ok: boolean | null;
+  snatch2Ok: boolean | null;
+  snatch3Ok: boolean | null;
+  cleanJerk1Ok: boolean | null;
+  cleanJerk2Ok: boolean | null;
+  cleanJerk3Ok: boolean | null;
+  user: { name: string };
+};
+
+const barInitial: SessionActionState = { ok: false, message: "" };
+
+function liftLabel(lift: LiveAttemptFocus["lift"]) {
+  const copy = dashboardCopy.sessionPage;
+  return lift === "snatch" ? copy.snatch : copy.cleanJerk;
+}
+
+function phaseLabel(phase: SessionPhase): string {
+  const copy = dashboardCopy.sessionPage;
+  if (phase.kind === "pause") return copy.phasePause;
+  if (phase.kind === "done") return copy.phaseDone;
+  if (phase.platform === "women" && phase.lift === "snatch") {
+    return copy.phaseWomenSnatch;
+  }
+  if (phase.platform === "men" && phase.lift === "snatch") {
+    return copy.phaseMenSnatch;
+  }
+  if (phase.platform === "women") return copy.phaseWomenCj;
+  return copy.phaseMenCj;
+}
+
+function formatPauseClock(totalSeconds: number) {
+  const safe = Math.max(0, totalSeconds);
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function isConsecutiveAfterMiss(
+  entry: Entry,
+  focus: NonNullable<ReturnType<typeof nextLiveAttempt>>,
+) {
+  if (focus.attempt <= 1) return false;
+  const previous = listLiveAttempts(entry).find(
+    (attempt) =>
+      attempt.lift === focus.lift && attempt.attempt === focus.attempt - 1,
+  );
+  return previous?.ok === false;
+}
+
+function secondsRemaining(
+  startedAt: Date | string | null,
+  duration: number,
+): number | null {
+  if (!startedAt) return null;
+  const started = typeof startedAt === "string" ? new Date(startedAt) : startedAt;
+  const elapsed = Math.floor((Date.now() - started.getTime()) / 1000);
+  return Math.max(0, duration - elapsed);
+}
+
+export function SessionAttemptBoard({
+  competitionId,
+  entries,
+  liveEntryId,
+  liveClockStartedAt,
+  callingQueue,
+  liveVotes = [],
+  sessionPhase,
+  resultHoldActive = false,
+  resultHoldSuccess = null,
+  judgeSeatUrls = [],
+}: {
+  competitionId: string;
+  entries: Entry[];
+  liveEntryId: string | null;
+  liveClockStartedAt: Date | string | null;
+  callingQueue: CallingCandidate[];
+  liveVotes?: Array<{ judgeIndex: number; success: boolean }>;
+  sessionPhase: SessionPhase;
+  resultHoldActive?: boolean;
+  resultHoldSuccess?: boolean | null;
+  judgeSeatUrls?: { seat: 1 | 2 | 3; url: string }[];
+}) {
+  const copy = dashboardCopy.sessionPage;
+  const [pending, startTransition] = useTransition();
+  const [barState, barAction, barPending] = useActionState(
+    changeNextBarWeight,
+    barInitial,
+  );
+  const [pauseLeft, setPauseLeft] = useState(
+    sessionPhase.kind === "pause" ? sessionPhase.remainingSeconds : 0,
+  );
+
+  const called =
+    entries.find((entry) => entry.id === liveEntryId) ?? null;
+  const nextInQueue = callingQueue[0] ?? null;
+  const inPause = sessionPhase.kind === "pause";
+  const phaseDone = sessionPhase.kind === "done";
+  const canCallNext =
+    !liveClockStartedAt && !inPause && !phaseDone && !resultHoldActive;
+  const focus = useMemo(
+    () => (called ? nextLiveAttempt(called) : null),
+    [called],
+  );
+
+  const clockSeconds = useMemo(() => {
+    if (!called || !focus) return ATTEMPT_SECONDS;
+    return attemptClockDuration({
+      sameAthleteConsecutiveAfterMiss: isConsecutiveAfterMiss(called, focus),
+    });
+  }, [called, focus]);
+
+  const attemptKey = called
+    ? `${called.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${liveClockStartedAt}`
+    : "none";
+
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    secondsRemaining(liveClockStartedAt, clockSeconds) ?? clockSeconds,
+  );
+
+  const clockActive = Boolean(
+    liveClockStartedAt &&
+      called &&
+      focus &&
+      focus.weight != null &&
+      focus.ok == null,
+  );
+
+  useEffect(() => {
+    warmBoardAudio();
+  }, []);
+
+  useEffect(() => {
+    setSecondsLeft(
+      secondsRemaining(liveClockStartedAt, clockSeconds) ?? clockSeconds,
+    );
+  }, [attemptKey, clockSeconds, liveClockStartedAt]);
+
+  useEffect(() => {
+    if (!clockActive) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft(
+        secondsRemaining(liveClockStartedAt, clockSeconds) ?? 0,
+      );
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [attemptKey, clockActive, clockSeconds, liveClockStartedAt]);
+
+  useAttemptClockTones({
+    active: clockActive,
+    secondsLeft,
+    clockSeconds,
+    attemptKey,
+  });
+
+  useEffect(() => {
+    if (sessionPhase.kind !== "pause") {
+      setPauseLeft(0);
+      return;
+    }
+    setPauseLeft(sessionPhase.remainingSeconds);
+    const id = window.setInterval(() => {
+      setPauseLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sessionPhase]);
+
+  if (entries.length === 0) {
+    return <p className="text-sm text-muted">{copy.noPresent}</p>;
+  }
+
+  function judge(success: boolean) {
+    if (!called || !focus || focus.weight == null) return;
+    const formData = new FormData();
+    formData.set("entryId", called.id);
+    formData.set("lift", focus.lift);
+    formData.set("attempt", String(focus.attempt));
+    formData.set("success", success ? "true" : "false");
+    startTransition(() => markAttempt(formData));
+  }
+
+  function finalize() {
+    if (!called) return;
+    const formData = new FormData();
+    formData.set("entryId", called.id);
+    startTransition(() => finalizeCompetitionEntry(formData));
+  }
+
+  function callNext() {
+    const formData = new FormData();
+    formData.set("competitionId", competitionId);
+    startTransition(() => callNextLifter(formData));
+  }
+
+  const liveTotal = called
+    ? computeCompetitionTotal(
+        [called.snatch1, called.snatch2, called.snatch3],
+        [called.cleanJerk1, called.cleanJerk2, called.cleanJerk3],
+        [called.snatch1Ok, called.snatch2Ok, called.snatch3Ok],
+        [called.cleanJerk1Ok, called.cleanJerk2Ok, called.cleanJerk3Ok],
+      )
+    : null;
+
+  const editTarget =
+    called && liveClockStartedAt
+      ? called
+      : nextInQueue
+        ? entries.find((entry) => entry.id === nextInQueue.entryId) ?? null
+        : null;
+  const editFocus = editTarget ? nextLiveAttempt(editTarget) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            title={copy.openDisplayHint}
+            onClick={() => {
+              warmBoardAudio();
+              window.open(
+                `/affichage/${competitionId}`,
+                "_blank",
+                "noopener,noreferrer",
+              );
+            }}
+            className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
+          >
+            {copy.openDisplay}
+          </button>
+          {judgeSeatUrls.length === 0 ? (
+            <button
+              type="button"
+              disabled
+              title={copy.openJudgesHint}
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-border px-3 text-sm font-medium text-muted"
+            >
+              {copy.openJudges}
+            </button>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {judgeSeatUrls.map((item) => (
+                <button
+                  key={item.seat}
+                  type="button"
+                  title={copy.openJudgesHint}
+                  onClick={() => {
+                    window.open(item.url, "_blank", "noopener,noreferrer");
+                  }}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-2 text-sm font-medium text-navy"
+                >
+                  {copy.openJudgeSeat(item.seat)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <section className="rounded-3xl border border-border bg-surface p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
+            {copy.queueTitle}
+          </h3>
+          {canCallNext ? (
+            <button
+              type="button"
+              disabled={pending || !nextInQueue}
+              onClick={callNext}
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {copy.callNext}
+            </button>
+          ) : liveClockStartedAt ? (
+            <p className="text-sm font-medium text-navy">
+              {formatTimer(secondsLeft)}
+              {secondsLeft <= WARNING_AT_SECONDS ? " !" : ""}
+            </p>
+          ) : resultHoldActive ? (
+            <p
+              className={`text-sm font-medium ${
+                resultHoldSuccess ? "text-emerald-700" : "text-red-600"
+              }`}
+            >
+              {resultHoldSuccess ? copy.good : copy.noLift}
+            </p>
+          ) : null}
+        </div>
+
+        <p className="mt-2 text-sm font-medium text-navy">
+          {phaseLabel(sessionPhase)}
+          {inPause ? ` · ${formatPauseClock(pauseLeft)}` : ""}
+        </p>
+        {resultHoldActive ? (
+          <p className="mt-1 text-xs text-muted">{copy.resultHold}</p>
+        ) : null}
+        {inPause ? (
+          <p className="mt-1 text-xs text-muted">{copy.phasePauseHint}</p>
+        ) : null}
+
+        {inPause || phaseDone ? (
+          <p className="mt-3 text-sm text-muted">
+            {phaseDone ? copy.phaseDone : copy.phasePauseHint}
+          </p>
+        ) : callingQueue.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">{copy.queueEmpty}</p>
+        ) : (
+          <ol className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border">
+            {callingQueue.slice(0, 8).map((item, index) => {
+              const active =
+                liveEntryId === item.entryId && liveClockStartedAt != null;
+              return (
+                <li
+                  key={`${item.entryId}-${item.lift}-${item.attempt}`}
+                  className={`flex items-center justify-between gap-3 px-3 py-2.5 text-sm ${
+                    active ? "bg-navy text-white" : "bg-background text-ink"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {index + 1}. {item.name}
+                      {active ? ` · ${copy.calledNow}` : ""}
+                    </p>
+                    <p
+                      className={`text-xs ${
+                        active ? "text-white/70" : "text-muted"
+                      }`}
+                    >
+                      {liftLabel(item.lift)} · {copy.attempt} {item.attempt} ·
+                      lot {item.lotNumber}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-display text-lg">
+                    {item.weight}
+                    <span className="ml-0.5 text-xs opacity-70">kg</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+
+      {editTarget && editFocus && editFocus.weight != null && editFocus.ok == null ? (
+        <form
+          action={barAction}
+          className="rounded-3xl border border-border bg-surface p-4"
+        >
+          <input type="hidden" name="entryId" value={editTarget.id} />
+          <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
+            {copy.changeBarTitle}
+          </h3>
+          <p className="mt-1 text-sm text-muted">
+            {editTarget.user.name} · {liftLabel(editFocus.lift)} · {copy.attempt}{" "}
+            {editFocus.attempt}
+          </p>
+          <div className="mt-3 flex gap-2">
+            <input
+              name="weightKg"
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              min="1"
+              defaultValue={editFocus.weight}
+              key={`${editTarget.id}-${editFocus.lift}-${editFocus.attempt}-${editFocus.weight}`}
+              className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base text-ink"
+            />
+            <button
+              type="submit"
+              disabled={barPending}
+              className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-navy px-4 text-sm font-medium text-white disabled:opacity-60"
+            >
+              {copy.changeBarSave}
+            </button>
+          </div>
+          {barState.message ? (
+            <p
+              className={`mt-2 text-sm ${
+                barState.ok ? "text-navy" : "text-red-700"
+              }`}
+              role="status"
+            >
+              {barState.message}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-muted">{copy.changeBarHint}</p>
+          )}
+        </form>
+      ) : null}
+
+      {called && focus && liveClockStartedAt ? (
+        <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.14em] text-navy">
+                {copy.calledNow}
+              </p>
+              <h3 className="mt-1 truncate font-display text-2xl uppercase tracking-tight text-ink">
+                {called.user.name}
+              </h3>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted">{copy.total}</p>
+              <p className="font-display text-2xl text-ink">
+                {formatKg(called.resultTotal ?? liveTotal)}
+              </p>
+            </div>
+          </div>
+
+          {focus.weight != null ? (
+            <div className="mt-6">
+              <p className="text-center text-sm font-medium text-ink">
+                {liftLabel(focus.lift)} · {copy.attempt} {focus.attempt}
+              </p>
+              <p className="mt-1 text-center font-display text-5xl tracking-tight text-ink">
+                {focus.weight}
+                <span className="ml-1 text-lg text-muted">kg</span>
+              </p>
+              <p className="mt-2 text-center text-xs text-muted">
+                {copy.judgesWaiting(liveVotes.length)}
+              </p>
+
+              <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
+                {copy.coachOverride}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => judge(true)}
+                  className="inline-flex h-14 items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
+                >
+                  {copy.good}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => judge(false)}
+                  className="inline-flex h-14 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-base font-medium text-ink disabled:opacity-60"
+                >
+                  {copy.noLift}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {called.status !== "COMPLETED" &&
+          listLiveAttempts(called)
+            .filter((a) => a.weight != null)
+            .every((a) => a.ok != null) ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={finalize}
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl border border-navy text-sm font-medium text-navy disabled:opacity-50"
+            >
+              {copy.finalize}
+            </button>
+          ) : null}
+        </section>
+      ) : (
+        <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+          {copy.waitCall}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function formatTimer(totalSeconds: number) {
+  const safe = Math.max(0, totalSeconds);
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}

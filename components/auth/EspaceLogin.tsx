@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CoachLoginForm } from "@/components/auth/CoachLoginForm";
 import { DemoLoginButtons } from "@/components/auth/DemoLoginButtons";
-import { LoginForm } from "@/components/auth/LoginForm";
 import { espaceCopy } from "@/components/auth/copy";
+import { isDemoLoginEnabled } from "@/lib/auth/demo";
 import { site } from "@/lib/site";
 
 export function EspaceLogin() {
@@ -66,12 +67,11 @@ export function EspaceLogin() {
             Connexion
           </p>
           <h2 className="animate-rise animate-rise-delay-1 mt-2 font-display text-2xl uppercase tracking-tight text-ink sm:mt-3 sm:text-3xl md:text-4xl">
-            Adhérent
+            Club
           </h2>
 
           <div className="mt-8 sm:mt-10">
-            <LoginForm />
-            <DemoLoginButtons />
+            {isDemoLoginEnabled() ? <DemoLoginButtons /> : <CoachLoginForm />}
           </div>
         </div>
       </div>

@@ -1,9 +1,17 @@
 import { cookies } from "next/headers";
 import { Role } from "@prisma/client";
+import {
+  resolveSessionSecret,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/auth/session-token";
 import { prisma } from "@/lib/db";
 
-export const DEMO_USER_COOKIE = "aw-demo-user-id";
-export const DEMO_ROLE_COOKIE = "aw-demo-role";
+/** Signed session token cookie (userId.hmac). */
+export const SESSION_COOKIE = "aw-session";
+
+const LEGACY_USER_COOKIE = "aw-demo-user-id";
+const LEGACY_ROLE_COOKIE = "aw-demo-role";
 
 export type SessionUser = {
   id: string;
@@ -21,16 +29,20 @@ const cookieOptions = {
 };
 
 export async function getSession(): Promise<SessionUser | null> {
+  const secret = resolveSessionSecret();
+  if (!secret) return null;
+
   const jar = await cookies();
-  const userId = jar.get(DEMO_USER_COOKIE)?.value;
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const userId = verifySessionToken(token, secret);
   if (!userId) return null;
 
-  const user = await prisma.user.findUnique({
+  return prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, email: true, name: true, role: true },
   });
-
-  return user;
 }
 
 export async function requireSession(allowed?: Role[]): Promise<SessionUser> {
@@ -44,14 +56,21 @@ export async function requireSession(allowed?: Role[]): Promise<SessionUser> {
   return session;
 }
 
-export async function setDemoSession(userId: string, role: Role) {
+export async function setDemoSession(userId: string) {
+  const secret = resolveSessionSecret();
+  if (!secret) {
+    throw new Error("SESSION_SECRET manquant (min. 32 caractères).");
+  }
+
   const jar = await cookies();
-  jar.set(DEMO_USER_COOKIE, userId, cookieOptions);
-  jar.set(DEMO_ROLE_COOKIE, role, cookieOptions);
+  jar.set(SESSION_COOKIE, signSessionToken(userId, secret), cookieOptions);
+  jar.delete(LEGACY_USER_COOKIE);
+  jar.delete(LEGACY_ROLE_COOKIE);
 }
 
 export async function clearDemoSession() {
   const jar = await cookies();
-  jar.delete(DEMO_USER_COOKIE);
-  jar.delete(DEMO_ROLE_COOKIE);
+  jar.delete(SESSION_COOKIE);
+  jar.delete(LEGACY_USER_COOKIE);
+  jar.delete(LEGACY_ROLE_COOKIE);
 }

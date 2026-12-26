@@ -1,0 +1,331 @@
+{
+  "format": "meriz-mcd",
+  "version": 3,
+  "name": "AirTime Weightlifting",
+  "mcd": {
+    "properties": [
+      { "id": "prop-id-adherent", "name": "idAdherent", "type": "entier" },
+      { "id": "prop-nom", "name": "nom", "type": "texte", "size": 80 },
+      { "id": "prop-prenom", "name": "prenom", "type": "texte", "size": 80 },
+      { "id": "prop-date-naissance", "name": "dateNaissance", "type": "date" },
+      { "id": "prop-email", "name": "email", "type": "texte", "size": 120 },
+      { "id": "prop-mot-de-passe-hache", "name": "motDePasseHache", "type": "texte", "size": 255 },
+      { "id": "prop-date-consentement-poids", "name": "dateConsentementPoids", "type": "date" },
+      { "id": "prop-secret-2fa-coach", "name": "secret2faCoach", "type": "texte", "size": 255 },
+      { "id": "prop-secret-2fa-president", "name": "secret2faPresident", "type": "texte", "size": 255 },
+      { "id": "prop-saison", "name": "saison", "type": "texte", "size": 9 },
+      { "id": "prop-date-certificat", "name": "dateCertificat", "type": "date" },
+      { "id": "prop-type-attestation", "name": "typeAttestation", "type": "texte", "size": 50 },
+      { "id": "prop-numero-licence", "name": "numeroLicence", "type": "texte", "size": 30 },
+      { "id": "prop-date-pesee", "name": "datePesee", "type": "date" },
+      { "id": "prop-poids", "name": "poids", "type": "decimal" },
+      { "id": "prop-date-prediction", "name": "datePrediction", "type": "date" },
+      { "id": "prop-total-predit", "name": "totalPredit", "type": "decimal" },
+      { "id": "prop-date-validation-prediction", "name": "dateValidationPrediction", "type": "date" },
+      { "id": "prop-total-corrige", "name": "totalCorrige", "type": "decimal" },
+      { "id": "prop-id-exercice", "name": "idExercice", "type": "entier" },
+      { "id": "prop-nom-exercice", "name": "nomExercice", "type": "texte", "size": 80 },
+      { "id": "prop-date-test", "name": "dateTest", "type": "date" },
+      { "id": "prop-charge", "name": "charge", "type": "decimal" },
+      { "id": "prop-id-seance", "name": "idSeance", "type": "entier" },
+      { "id": "prop-date-seance", "name": "dateSeance", "type": "date" },
+      { "id": "prop-ordre", "name": "ordre", "type": "entier" },
+      { "id": "prop-repetitions", "name": "repetitions", "type": "entier" },
+      { "id": "prop-pourcentage", "name": "pourcentage", "type": "decimal" },
+      { "id": "prop-date-confirmation", "name": "dateConfirmation", "type": "date" },
+      { "id": "prop-id-competition", "name": "idCompetition", "type": "entier" },
+      { "id": "prop-nom-competition", "name": "nomCompetition", "type": "texte", "size": 120 },
+      { "id": "prop-date-competition", "name": "dateCompetition", "type": "date" },
+      { "id": "prop-lieu", "name": "lieu", "type": "texte", "size": 120 },
+      { "id": "prop-categorie-inscription", "name": "categorieInscription", "type": "texte", "size": 50 },
+      { "id": "prop-total-engagement", "name": "totalEngagement", "type": "decimal" },
+      { "id": "prop-statut", "name": "statut", "type": "texte", "size": 40 },
+      { "id": "prop-id-athlete", "name": "idAthlete", "type": "entier" },
+      { "id": "prop-pseudonyme", "name": "pseudonyme", "type": "texte", "size": 80 },
+      { "id": "prop-date-validation-correspondance", "name": "dateValidationCorrespondance", "type": "date" },
+      { "id": "prop-categorie-resultat", "name": "categorieResultat", "type": "texte", "size": 50 },
+      { "id": "prop-poids-de-corps", "name": "poidsDeCorps", "type": "decimal" },
+      { "id": "prop-arrache", "name": "arrache", "type": "decimal" },
+      { "id": "prop-epaule-jete", "name": "epauleJete", "type": "decimal" }
+    ],
+    "entities": [
+      {
+        "id": "ent-adherent",
+        "name": "Adherent",
+        "attributes": [
+          { "propertyId": "prop-id-adherent", "isIdentifier": true },
+          { "propertyId": "prop-nom", "isIdentifier": false },
+          { "propertyId": "prop-prenom", "isIdentifier": false },
+          { "propertyId": "prop-date-naissance", "isIdentifier": false },
+          { "propertyId": "prop-email", "isIdentifier": false },
+          { "propertyId": "prop-mot-de-passe-hache", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-halterophile",
+        "name": "Halterophile",
+        "attributes": [
+          { "propertyId": "prop-date-consentement-poids", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-coach",
+        "name": "Coach",
+        "attributes": [
+          { "propertyId": "prop-secret-2fa-coach", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-president",
+        "name": "President",
+        "attributes": [
+          { "propertyId": "prop-secret-2fa-president", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-dossier",
+        "name": "Dossier",
+        "attributes": [
+          { "propertyId": "prop-saison", "isIdentifier": true },
+          { "propertyId": "prop-date-certificat", "isIdentifier": false },
+          { "propertyId": "prop-type-attestation", "isIdentifier": false },
+          { "propertyId": "prop-numero-licence", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-pesee",
+        "name": "Pesee",
+        "attributes": [
+          { "propertyId": "prop-date-pesee", "isIdentifier": true },
+          { "propertyId": "prop-poids", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-prediction",
+        "name": "Prediction",
+        "attributes": [
+          { "propertyId": "prop-date-prediction", "isIdentifier": true },
+          { "propertyId": "prop-total-predit", "isIdentifier": false },
+          { "propertyId": "prop-date-validation-prediction", "isIdentifier": false },
+          { "propertyId": "prop-total-corrige", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-exercice",
+        "name": "Exercice",
+        "attributes": [
+          { "propertyId": "prop-id-exercice", "isIdentifier": true },
+          { "propertyId": "prop-nom-exercice", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-test-max",
+        "name": "TestMax",
+        "attributes": [
+          { "propertyId": "prop-date-test", "isIdentifier": true },
+          { "propertyId": "prop-charge", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-seance",
+        "name": "Seance",
+        "attributes": [
+          { "propertyId": "prop-id-seance", "isIdentifier": true },
+          { "propertyId": "prop-date-seance", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-serie",
+        "name": "Serie",
+        "attributes": [
+          { "propertyId": "prop-ordre", "isIdentifier": true },
+          { "propertyId": "prop-repetitions", "isIdentifier": false },
+          { "propertyId": "prop-pourcentage", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-competition",
+        "name": "Competition",
+        "attributes": [
+          { "propertyId": "prop-id-competition", "isIdentifier": true },
+          { "propertyId": "prop-nom-competition", "isIdentifier": false },
+          { "propertyId": "prop-date-competition", "isIdentifier": false },
+          { "propertyId": "prop-lieu", "isIdentifier": false }
+        ]
+      },
+      {
+        "id": "ent-athlete",
+        "name": "Athlete",
+        "attributes": [
+          { "propertyId": "prop-id-athlete", "isIdentifier": true },
+          { "propertyId": "prop-pseudonyme", "isIdentifier": false }
+        ]
+      }
+    ],
+    "associations": [
+      {
+        "id": "asso-avoir",
+        "name": "avoir",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-avoir-dossier", "entityId": "ent-dossier", "cardinality": { "min": 1, "max": 1 }, "relative": true },
+          { "id": "leg-avoir-adherent", "entityId": "ent-adherent", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-enregistrer",
+        "name": "enregistrer",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-enregistrer-pesee", "entityId": "ent-pesee", "cardinality": { "min": 1, "max": 1 }, "relative": true },
+          { "id": "leg-enregistrer-halterophile", "entityId": "ent-halterophile", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-estimer",
+        "name": "estimer",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-estimer-prediction", "entityId": "ent-prediction", "cardinality": { "min": 1, "max": 1 }, "relative": true },
+          { "id": "leg-estimer-halterophile", "entityId": "ent-halterophile", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-passer",
+        "name": "passer",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-passer-test-max", "entityId": "ent-test-max", "cardinality": { "min": 1, "max": 1 }, "relative": true },
+          { "id": "leg-passer-halterophile", "entityId": "ent-halterophile", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-concerner",
+        "name": "concerner",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-concerner-test-max", "entityId": "ent-test-max", "cardinality": { "min": 1, "max": 1 }, "relative": true },
+          { "id": "leg-concerner-exercice", "entityId": "ent-exercice", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-participer",
+        "name": "participer",
+        "attributes": [
+          { "propertyId": "prop-date-confirmation", "isIdentifier": false }
+        ],
+        "legs": [
+          { "id": "leg-participer-halterophile", "entityId": "ent-halterophile", "cardinality": { "min": 0, "max": "n" } },
+          { "id": "leg-participer-seance", "entityId": "ent-seance", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-composer",
+        "name": "composer",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-composer-seance", "entityId": "ent-seance", "cardinality": { "min": 1, "max": "n" } },
+          { "id": "leg-composer-serie", "entityId": "ent-serie", "cardinality": { "min": 1, "max": 1 }, "relative": true }
+        ]
+      },
+      {
+        "id": "asso-porter-sur",
+        "name": "porterSur",
+        "attributes": [],
+        "legs": [
+          { "id": "leg-porter-sur-serie", "entityId": "ent-serie", "cardinality": { "min": 1, "max": 1 } },
+          { "id": "leg-porter-sur-exercice", "entityId": "ent-exercice", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-inscrire",
+        "name": "inscrire",
+        "attributes": [
+          { "propertyId": "prop-categorie-inscription", "isIdentifier": false },
+          { "propertyId": "prop-total-engagement", "isIdentifier": false },
+          { "propertyId": "prop-statut", "isIdentifier": false }
+        ],
+        "legs": [
+          { "id": "leg-inscrire-halterophile", "entityId": "ent-halterophile", "cardinality": { "min": 0, "max": "n" } },
+          { "id": "leg-inscrire-competition", "entityId": "ent-competition", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-obtenir",
+        "name": "obtenir",
+        "attributes": [
+          { "propertyId": "prop-categorie-resultat", "isIdentifier": false },
+          { "propertyId": "prop-poids-de-corps", "isIdentifier": false },
+          { "propertyId": "prop-arrache", "isIdentifier": false },
+          { "propertyId": "prop-epaule-jete", "isIdentifier": false }
+        ],
+        "legs": [
+          { "id": "leg-obtenir-athlete", "entityId": "ent-athlete", "cardinality": { "min": 1, "max": "n" } },
+          { "id": "leg-obtenir-competition", "entityId": "ent-competition", "cardinality": { "min": 0, "max": "n" } }
+        ]
+      },
+      {
+        "id": "asso-correspondre",
+        "name": "correspondre",
+        "attributes": [
+          { "propertyId": "prop-date-validation-correspondance", "isIdentifier": false }
+        ],
+        "legs": [
+          { "id": "leg-correspondre-halterophile", "entityId": "ent-halterophile", "cardinality": { "min": 0, "max": 1 } },
+          { "id": "leg-correspondre-athlete", "entityId": "ent-athlete", "cardinality": { "min": 0, "max": 1 } }
+        ]
+      }
+    ],
+    "specializations": [
+      {
+        "id": "spec-adherent",
+        "parentId": "ent-adherent",
+        "childIds": ["ent-halterophile", "ent-coach", "ent-president"],
+        "coverage": "totale",
+        "disjunction": "recouvrement"
+      }
+    ]
+  },
+  "layout": {
+    "ent-dossier": { "x": 40, "y": 40 },
+    "asso-avoir": { "x": 280, "y": 60 },
+    "ent-adherent": { "x": 520, "y": 40 },
+    "ent-coach": { "x": 280, "y": 280 },
+    "spec-adherent": { "x": 560, "y": 280 },
+    "ent-president": { "x": 800, "y": 280 },
+    "ent-pesee": { "x": 40, "y": 480 },
+    "asso-enregistrer": { "x": 280, "y": 500 },
+    "asso-passer": { "x": 760, "y": 500 },
+    "ent-test-max": { "x": 1000, "y": 480 },
+    "asso-concerner": { "x": 1240, "y": 500 },
+    "ent-exercice": { "x": 1480, "y": 480 },
+    "ent-prediction": { "x": 40, "y": 720 },
+    "asso-estimer": { "x": 280, "y": 740 },
+    "ent-halterophile": { "x": 520, "y": 720 },
+    "asso-participer": { "x": 800, "y": 740 },
+    "ent-seance": { "x": 1040, "y": 720 },
+    "asso-porter-sur": { "x": 1480, "y": 740 },
+    "asso-correspondre": { "x": 280, "y": 960 },
+    "asso-inscrire": { "x": 560, "y": 960 },
+    "asso-composer": { "x": 1040, "y": 960 },
+    "ent-serie": { "x": 1280, "y": 940 },
+    "ent-athlete": { "x": 40, "y": 1180 },
+    "asso-obtenir": { "x": 320, "y": 1200 },
+    "ent-competition": { "x": 600, "y": 1180 }
+  },
+  "mpd": {
+    "dialect": "postgresql",
+    "overrides": {
+      "prop-poids": "NUMERIC(6,2)",
+      "prop-total-predit": "NUMERIC(6,2)",
+      "prop-total-corrige": "NUMERIC(6,2)",
+      "prop-charge": "NUMERIC(6,2)",
+      "prop-pourcentage": "NUMERIC(10,2)",
+      "prop-total-engagement": "NUMERIC(10,2)",
+      "prop-poids-de-corps": "NUMERIC(10,2)",
+      "prop-arrache": "NUMERIC(10,2)",
+      "prop-epaule-jete": "NUMERIC(10,2)"
+    },
+    "inheritance": "subtype-tables"
+  }
+}

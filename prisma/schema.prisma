@@ -10,14 +10,30 @@ datasource db {
 enum Role {
   ADHERENT
   COACH
-  PRESIDENT
+  ADMIN
 }
 
 enum Exercise {
   SNATCH
+  POWER_SNATCH
+  HANG_SNATCH
+  HANG_POWER_SNATCH
+  SNATCH_PULL
+  SNATCH_BALANCE
   CLEAN_AND_JERK
+  CLEAN
+  POWER_CLEAN
+  HANG_CLEAN
+  HANG_POWER_CLEAN
+  CLEAN_PULL
+  PUSH_PRESS
+  PUSH_JERK
+  SPLIT_JERK
+  SHOULDER_PRESS
   FRONT_SQUAT
   BACK_SQUAT
+  OVERHEAD_SQUAT
+  DEADLIFT
   OTHER
 }
 
@@ -33,33 +49,45 @@ enum EntryStatus {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  email         String   @unique
-  name          String
-  role          Role
-  peppyMemberId String?  @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  name                 String
+  role                 Role
+  /** Mot de passe (scrypt), après activation ou create-coach. */
+  passwordHash         String?
+  /** Token d'activation mot de passe (admin). */
+  activationToken          String?   @unique
+  activationTokenExpiresAt DateTime?
+  /** Token one-shot pour la première connexion (lien mail coach). */
+  inviteToken          String?   @unique
+  inviteTokenExpiresAt DateTime?
+  inviteSentAt         DateTime?
+  firstLoginAt         DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  profile           AthleteProfile?
-  trainingSessions  TrainingSession[]
-  personalRecords   PersonalRecord[]
+  profile            AthleteProfile?
+  trainingSessions   TrainingSession[]
+  personalRecords    PersonalRecord[]
   competitionEntries CompetitionEntry[]
+  bodyWeightLogs     BodyWeightLog[]
+  reservations       Reservation[]
 }
 
 model AthleteProfile {
-  id                        String    @id @default(cuid())
-  userId                    String    @unique
-  birthDate                 DateTime? @db.Date
-  weightCategory            String?
-  ffhmLicence               String?
-  guardianContact           String?
-  healthAttestationType     String?
+  id                         String    @id @default(cuid())
+  userId                     String    @unique
+  birthDate                  DateTime? @db.Date
+  weightCategory             String?
+  ffhmLicence                String?
+  guardianContact            String?
+  healthAttestationType      String?
   healthAttestationExpiresAt DateTime? @db.Date
-  membershipExpiresAt       DateTime? @db.Date
-  bodyWeightKg              Float?
-  createdAt                 DateTime  @default(now())
-  updatedAt                 DateTime  @updatedAt
+  membershipExpiresAt        DateTime? @db.Date
+  membershipPaid             Boolean   @default(false)
+  bodyWeightKg               Float?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -67,27 +95,35 @@ model AthleteProfile {
 model TrainingSession {
   id        String   @id @default(cuid())
   userId    String
+  slotId    String?
   date      DateTime @db.Date
   notes     String?
   createdAt DateTime @default(now())
 
-  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slot TrainingSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
   sets SessionSet[]
 
   @@index([userId, date])
+  @@index([slotId])
+  @@unique([userId, slotId])
 }
 
 model SessionSet {
-  id        String   @id @default(cuid())
-  sessionId String
-  exercise  Exercise
-  weightKg  Float
-  reps      Int
-  sets      Int      @default(1)
+  id             String   @id @default(cuid())
+  sessionId      String
+  workoutBlockId String?
+  exercise       Exercise
+  weightKg       Float
+  reps           Int
+  sets           Int      @default(1)
 
-  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session      TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  workoutBlock WorkoutBlock?   @relation(fields: [workoutBlockId], references: [id], onDelete: SetNull)
 
   @@index([sessionId])
+  @@index([workoutBlockId])
+  @@unique([sessionId, workoutBlockId])
 }
 
 model PersonalRecord {
@@ -104,28 +140,184 @@ model PersonalRecord {
   @@index([userId, exercise])
 }
 
-model Competition {
+model BodyWeightLog {
   id        String   @id @default(cuid())
-  name      String
-  date      DateTime @db.Date
-  location  String?
+  userId    String
+  weightKg  Float
+  loggedAt  DateTime @db.Date
   createdAt DateTime @default(now())
 
-  entries CompetitionEntry[]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedAt])
+}
+
+model Competition {
+  id            String    @id @default(cuid())
+  name          String
+  date          DateTime  @db.Date
+  location      String?
+  entryDeadline DateTime? @db.Date
+  /** Athlète appelé sur le plateau (TV + juges). */
+  liveEntryId   String?   @unique
+  /** Début du chrono d’essai (null = pas encore appelé). */
+  liveClockStartedAt DateTime?
+  /** Plancher rising bar (kg) : la barre ne redescend jamais. */
+  barFloorKg    Float?
+  /** Fin de la pause 10 min entre arraché et épaulé-jeté. */
+  sessionPauseEndsAt DateTime?
+  /** Phase live : women:snatch | men:snatch | pause | women:cleanJerk | men:cleanJerk | done */
+  sessionPhaseKey    String?
+  /** Affichage résultat juges jusqu’à cette heure (athlète reste à l’écran). */
+  resultHoldUntil    DateTime?
+  resultHoldLift     String?
+  resultHoldAttempt  Int?
+  resultHoldSuccess  Boolean?
+  resultHoldWeight   Float?
+  createdAt     DateTime  @default(now())
+
+  entries    CompetitionEntry[]
+  liveEntry  CompetitionEntry?  @relation("CompetitionLiveEntry", fields: [liveEntryId], references: [id], onDelete: SetNull)
+  judgeVotes CompetitionJudgeVote[]
 }
 
 model CompetitionEntry {
-  id             String      @id @default(cuid())
-  competitionId  String
-  userId         String
-  category       String?
-  declaredTotal  Float?
-  status         EntryStatus @default(DRAFT)
-  createdAt      DateTime    @default(now())
+  id            String      @id @default(cuid())
+  competitionId String
+  userId        String
+  category      String?
+  declaredTotal Float?
+  status        EntryStatus @default(DRAFT)
+  /** null = pas encore noté le jour J */
+  present       Boolean?
+  /** Tirage au sort (ordre d’appel critère 4). */
+  lotNumber     Int?
+  /** Nb d’essais déjà jugés (ordre d’appel critère 3). */
+  progression   Int         @default(0)
+  /** Barres annoncées (kg) */
+  snatch1       Float?
+  snatch2       Float?
+  snatch3       Float?
+  cleanJerk1    Float?
+  cleanJerk2    Float?
+  cleanJerk3    Float?
+  /** null = pas encore jugé */
+  snatch1Ok     Boolean?
+  snatch2Ok     Boolean?
+  snatch3Ok     Boolean?
+  cleanJerk1Ok  Boolean?
+  cleanJerk2Ok  Boolean?
+  cleanJerk3Ok  Boolean?
+  resultTotal   Float?
+  createdAt     DateTime    @default(now())
 
-  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  competition    Competition            @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  liveDisplayFor Competition?           @relation("CompetitionLiveEntry")
+  judgeVotes     CompetitionJudgeVote[]
 
   @@unique([competitionId, userId])
   @@index([userId])
+}
+
+/** Vote live d’un juge (1–3) sur un essai. Majorité 2/3 → décision. */
+model CompetitionJudgeVote {
+  id            String   @id @default(cuid())
+  competitionId String
+  entryId       String
+  lift          String
+  attempt       Int
+  judgeIndex    Int
+  success       Boolean
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  competition Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  entry       CompetitionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, lift, attempt, judgeIndex])
+  @@index([competitionId, entryId])
+}
+
+model TrainingSlot {
+  id        String   @id @default(cuid())
+  title     String   @default("Séance haltéro")
+  notes     String?
+  startsAt  DateTime
+  endsAt    DateTime
+  coachName String
+  createdAt DateTime @default(now())
+
+  reservations     Reservation[]
+  workoutBlocks    WorkoutBlock[]
+  trainingSessions TrainingSession[]
+
+  @@index([startsAt])
+}
+
+/** Bloc barre programmé (Strivee-like) : % du max → kg côté athlète. */
+model WorkoutBlock {
+  id           String   @id @default(cuid())
+  slotId       String
+  order        Int      @default(0)
+  exercise     Exercise
+  pctOfMax     Float
+  sets         Int      @default(3)
+  reps         Int      @default(2)
+  coachingTip  String?
+  createdAt    DateTime @default(now())
+
+  slot    TrainingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  results SessionSet[]
+
+  @@index([slotId, order])
+}
+
+model Reservation {
+  id        String   @id @default(cuid())
+  slotId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  slot TrainingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, userId])
+  @@index([userId])
+}
+
+/** Résultats publics importés (US-08) - noms externes pseudonymisés. */
+model PublicResult {
+  id             String   @id @default(cuid())
+  externalKey    String   @unique
+  federation     String
+  meetName       String
+  meetDate       DateTime @db.Date
+  athleteAlias   String
+  sex            String?
+  weightClass    String?
+  snatchKg       Float?
+  cleanJerkKg    Float?
+  totalKg        Float?
+  clubMatchedId  String?
+  createdAt      DateTime @default(now())
+
+  @@index([meetDate])
+  @@index([federation])
+  @@index([clubMatchedId])
+}
+
+/** Journal d’actions sensibles (overrides coach, votes, etc.). Sans PII. */
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
 }
