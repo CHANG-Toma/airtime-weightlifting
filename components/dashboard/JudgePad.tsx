@@ -142,7 +142,9 @@ export function JudgePad({
 
         {seatInactive ? (
           <p className="rounded-2xl border border-border bg-surface px-4 py-4 text-center text-sm text-ink">
-            {copy.seatInactiveTwoJudges}
+            {judgeCount === 1
+              ? copy.seatInactiveOneJudge
+              : copy.seatInactiveTwoJudges}
           </p>
         ) : null}
 

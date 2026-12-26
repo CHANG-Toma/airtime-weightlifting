@@ -431,10 +431,11 @@ export const dashboardCopy = {
     copiedJudgeLink: "Lien copié",
     openJudgeLink: "Ouvrir le pupitre",
     coachOverride: "Décision coach",
-    judgesWaiting: (n: number, total: 2 | 3) => `${n}/${total} votes`,
+    judgesWaiting: (n: number, total: 1 | 2 | 3) => `${n}/${total} votes`,
     judgeTieTitle: "Égalité 1-1",
     judgeTieHint: "Les deux juges sont en désaccord. Tranche avec Bon ou Nul ci-dessous.",
     judgeCountLabel: "Juges en plateau",
+    judgeCountOne: "1 juge",
     judgeCountTwo: "2 juges",
     judgeCountThree: "3 juges",
     judgeCountHint: "Modifiable entre deux essais (chrono arrêté).",
@@ -506,6 +507,8 @@ export const dashboardCopy = {
     perSide: "/ côté",
   },
   judgePad: {
+    seatInactiveOneJudge:
+      "Cette séance est en mode 1 juge. Ouvre uniquement le lien Juge 1 fourni par le coach.",
     seatInactiveTwoJudges:
       "Cette séance est en mode 2 juges. Ouvre le lien Juge 1 ou Juge 2 fourni par le coach.",
     title: "Pupitre juge",
@@ -596,6 +599,7 @@ export const dashboardCopy = {
     register: "Inscrire",
     saving: "…",
     judgeCount: "Juges en plateau",
+    judgeCountOne: "1 juge",
     judgeCountTwo: "2 juges",
     judgeCountThree: "3 juges (défaut)",
   },

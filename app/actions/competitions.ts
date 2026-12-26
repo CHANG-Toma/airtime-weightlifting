@@ -12,6 +12,7 @@ import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/security/audit";
+import { parseJudgeCount } from "@/lib/competitions/judge-count";
 import {
   parseCompetitionEntryForm,
   parseCompetitionForm,
@@ -83,8 +84,8 @@ export async function createCompetition(
     entryDeadline.setDate(entryDeadline.getDate() - 7);
   }
 
-  const judgeCountRaw = Number(formData.get("judgeCount"));
-  const judgeCount = judgeCountRaw === 2 ? 2 : 3;
+  const judgeCountParsed = parseJudgeCount(Number(formData.get("judgeCount")));
+  const judgeCount = judgeCountParsed ?? 3;
 
   await prisma.competition.create({
     data: {

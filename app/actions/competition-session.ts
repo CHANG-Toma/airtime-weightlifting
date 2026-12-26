@@ -20,6 +20,7 @@ import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/security/audit";
+import { parseJudgeCount } from "@/lib/competitions/judge-count";
 import { parseAnnouncedBarsForm } from "@/lib/validation/forms";
 
 export type SessionActionState = {
@@ -56,12 +57,12 @@ async function loadCallingEntries(competitionId: string) {
 }
 
 /** Appelle le prochain selon l’ordre de charge → démarre le chrono. */
-/** Bascule 2 ou 3 juges (entre essais, pas de chrono ni résultat affiché). */
+/** Bascule 1, 2 ou 3 juges (entre essais, pas de chrono ni résultat affiché). */
 export async function setCompetitionJudgeCount(formData: FormData) {
   await requireStaff();
   const competitionId = String(formData.get("competitionId") ?? "");
-  const countRaw = Number(formData.get("judgeCount"));
-  if (!competitionId || (countRaw !== 2 && countRaw !== 3)) return;
+  const countRaw = parseJudgeCount(Number(formData.get("judgeCount")));
+  if (!competitionId || countRaw == null) return;
 
   await clearExpiredResultHold(competitionId);
 
@@ -83,9 +84,11 @@ export async function setCompetitionJudgeCount(formData: FormData) {
     return;
   }
 
-  if (countRaw === 2) {
+  const inactiveJudgeIndexes =
+    countRaw === 1 ? [2, 3] : countRaw === 2 ? [3] : [];
+  if (inactiveJudgeIndexes.length > 0) {
     await prisma.competitionJudgeVote.deleteMany({
-      where: { competitionId, judgeIndex: 3 },
+      where: { competitionId, judgeIndex: { in: inactiveJudgeIndexes } },
     });
   }
 

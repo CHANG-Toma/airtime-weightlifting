@@ -153,6 +153,15 @@ export function CompetitionCreateForm() {
                           />
                           {copy.judgeCountTwo}
                         </label>
+                        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+                          <input
+                            type="radio"
+                            name="judgeCount"
+                            value="1"
+                            className="size-4"
+                          />
+                          {copy.judgeCountOne}
+                        </label>
                       </div>
                     </fieldset>
                   </div>
