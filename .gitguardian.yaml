@@ -1,0 +1,12 @@
+version: 2
+
+secret:
+  ignored_paths:
+    - ".env.example"
+    - "lib/auth/*.test.ts"
+    - "scripts/create-coach.ts"
+  ignored_matches:
+    - match: replace-with-a-long-random-secret-at-least-32-chars
+    - match: ci-session-secret-for-build-only-32chars
+    - match: build-only-session-secret-32-chars-min
+    - match: <definir-mdp-postgres-local>
