@@ -4,12 +4,13 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import {
   callNextLifter,
   changeNextBarWeight,
-  finalizeCompetitionEntry,
+  forfeitAttempt,
   markAttempt,
   setCompetitionJudgeCount,
   skipSessionPause,
   type SessionActionState,
 } from "@/app/actions/competition-session";
+import { SessionLiveScorecard } from "@/components/dashboard/SessionLiveScorecard";
 import { RefereeLights } from "@/components/dashboard/RefereeLights";
 import { SessionPhaseStrip } from "@/components/dashboard/SessionPhaseStrip";
 import { dashboardCopy } from "@/components/dashboard/copy";
@@ -23,7 +24,6 @@ import {
 import { warmBoardAudio } from "@/lib/competitions/board-tone";
 import type { CallingCandidate } from "@/lib/competitions/calling-order";
 import {
-  listLiveAttempts,
   nextLiveAttempt,
   type LiveAttemptFocus,
 } from "@/lib/competitions/live-attempt";
@@ -228,13 +228,6 @@ export function SessionAttemptBoard({
     startTransition(() => markAttempt(formData));
   }
 
-  function finalize() {
-    if (!called) return;
-    const formData = new FormData();
-    formData.set("entryId", called.id);
-    startTransition(() => finalizeCompetitionEntry(formData));
-  }
-
   function callNext() {
     const formData = new FormData();
     formData.set("competitionId", competitionId);
@@ -252,6 +245,25 @@ export function SessionAttemptBoard({
     formData.set("competitionId", competitionId);
     formData.set("judgeCount", String(next));
     startTransition(() => setCompetitionJudgeCount(formData));
+  }
+
+  function quickBarDelta(delta: number) {
+    if (!editTarget || !editFocus || editFocus.weight == null) return;
+    const formData = new FormData();
+    formData.set("entryId", editTarget.id);
+    formData.set("weightKg", String(editFocus.weight + delta));
+    startTransition(() => {
+      void changeNextBarWeight(null, formData);
+    });
+  }
+
+  function forfeitCurrent() {
+    if (!editTarget || !editFocus) return;
+    const formData = new FormData();
+    formData.set("entryId", editTarget.id);
+    formData.set("lift", editFocus.lift);
+    formData.set("attempt", String(editFocus.attempt));
+    startTransition(() => forfeitAttempt(formData));
   }
 
   const judgeTie =
@@ -294,70 +306,171 @@ export function SessionAttemptBoard({
     <div className="flex flex-col gap-4">
       <SessionPhaseStrip sessionPhase={sessionPhase} />
 
-      <section className="rounded-2xl border border-border bg-surface px-4 py-3">
-        <p className="text-xs font-medium uppercase tracking-[0.1em] text-navy">
-          {copy.judgeCountLabel}
-        </p>
-        <div className="mt-2 flex gap-2">
-          <button
-            type="button"
-            disabled={!canChangeJudgeCount || pending || judgeCount === 1}
-            onClick={() => changeJudgeCount(1)}
-            className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
-              judgeCount === 1
-                ? "bg-navy text-white"
-                : "border border-border text-ink"
-            }`}
-          >
-            {copy.judgeCountOne}
-          </button>
-          <button
-            type="button"
-            disabled={!canChangeJudgeCount || pending || judgeCount === 2}
-            onClick={() => changeJudgeCount(2)}
-            className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
-              judgeCount === 2
-                ? "bg-navy text-white"
-                : "border border-border text-ink"
-            }`}
-          >
-            {copy.judgeCountTwo}
-          </button>
-          <button
-            type="button"
-            disabled={!canChangeJudgeCount || pending || judgeCount === 3}
-            onClick={() => changeJudgeCount(3)}
-            className={`inline-flex h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium disabled:opacity-50 ${
-              judgeCount === 3
-                ? "bg-navy text-white"
-                : "border border-border text-ink"
-            }`}
-          >
-            {copy.judgeCountThree}
-          </button>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2">
+        <div className="flex min-w-0 flex-1 gap-1">
+          {([1, 2, 3] as const).map((n) => (
+            <button
+              key={n}
+              type="button"
+              disabled={!canChangeJudgeCount || pending || judgeCount === n}
+              onClick={() => changeJudgeCount(n)}
+              className={`inline-flex h-10 min-w-[2.5rem] flex-1 items-center justify-center rounded-lg text-xs font-medium disabled:opacity-50 sm:text-sm ${
+                judgeCount === n
+                  ? "bg-navy text-white"
+                  : "border border-border text-ink"
+              }`}
+              title={copy.judgeCountHint}
+            >
+              {n}
+            </button>
+          ))}
         </div>
-        <p className="mt-1.5 text-xs text-muted">{copy.judgeCountHint}</p>
-      </section>
-
-      <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            title={copy.openDisplayHint}
-            onClick={() => {
-              warmBoardAudio();
-              window.open(
-                `/affichage/${competitionId}`,
-                "_blank",
-                "noopener,noreferrer",
-              );
-            }}
-            className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-navy px-3 text-sm font-medium text-navy"
-          >
-            {copy.openDisplay}
-          </button>
-          <JudgeSeatLinksBlock judgeSeatUrls={judgeSeatUrls} />
+        <button
+          type="button"
+          title={copy.openDisplayHint}
+          onClick={() => {
+            warmBoardAudio();
+            window.open(
+              `/affichage/${competitionId}`,
+              "_blank",
+              "noopener,noreferrer",
+            );
+          }}
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-navy px-3 text-sm font-medium text-white"
+        >
+          {copy.toolsTv}
+        </button>
+        <JudgeSeatLinksBlock judgeSeatUrls={judgeSeatUrls} variant="compact" />
       </div>
 
+      {phaseDone ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-center">
+          <p className="font-display text-lg uppercase tracking-tight text-emerald-950">
+            {copy.phaseDone}
+          </p>
+          <p className="mt-1 text-sm text-emerald-900">{copy.phaseDoneRecap}</p>
+        </div>
+      ) : null}
+
+      {!phaseDone && called && focus && liveClockStartedAt ? (
+        <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.14em] text-navy">
+                {copy.calledNow}
+              </p>
+              <h3 className="mt-1 truncate font-display text-2xl uppercase tracking-tight text-ink">
+                {called.user.name}
+              </h3>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted">{copy.total}</p>
+              <p className="font-display text-2xl text-ink">
+                {formatKg(called.resultTotal ?? liveTotal)}
+              </p>
+              <p className="mt-1 font-display text-lg text-navy">
+                {formatTimer(secondsLeft)}
+                {secondsLeft <= WARNING_AT_SECONDS ? " !" : ""}
+              </p>
+            </div>
+          </div>
+
+          {focus.weight != null ? (
+            <div className="mt-4">
+              <p className="text-center text-sm font-medium text-ink">
+                {liftLabel(focus.lift)} · {copy.attempt} {focus.attempt}/3
+              </p>
+              <p className="mt-1 text-center font-display text-5xl tracking-tight text-ink">
+                {focus.weight}
+                <span className="ml-1 text-lg text-muted">kg</span>
+              </p>
+              <div className="mt-4">
+                <RefereeLights
+                  ok={focus.ok}
+                  votes={liveVotes}
+                  judgeCount={judgeCount}
+                  variant="compact"
+                />
+              </div>
+              <p className="mt-3 text-center text-xs text-muted">
+                {copy.judgesWaiting(liveVotes.length, judgeCount)}
+              </p>
+
+              {judgeTie ? (
+                <div
+                  className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-center"
+                  role="status"
+                >
+                  <p className="text-sm font-medium text-amber-950">
+                    {copy.judgeTieTitle}
+                  </p>
+                  <p className="mt-1 text-xs text-amber-900">{copy.judgeTieHint}</p>
+                </div>
+              ) : null}
+
+              <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
+                {copy.coachOverride}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => judge(true)}
+                  className="inline-flex h-14 items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
+                >
+                  {copy.good}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => judge(false)}
+                  className="inline-flex h-14 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-base font-medium text-ink disabled:opacity-60"
+                >
+                  {copy.noLift}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {editTarget &&
+          editFocus &&
+          editFocus.weight != null &&
+          editFocus.ok == null &&
+          editTarget.id === called.id ? (
+            <div className="mt-4 border-t border-border pt-4">
+              <p className="text-xs font-medium uppercase tracking-[0.1em] text-navy">
+                {copy.changeBarTitle}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[1, 2, 5].map((delta) => (
+                  <button
+                    key={delta}
+                    type="button"
+                    disabled={barPending || pending}
+                    onClick={() => quickBarDelta(delta)}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-3 text-sm font-medium text-ink"
+                  >
+                    {copy.quickBarPlus(delta)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : !phaseDone && resultHoldActive && called ? (
+        <section className="rounded-2xl border border-border bg-surface px-4 py-5 text-center">
+          <p className="text-sm text-muted">{copy.resultHold}</p>
+          <p
+            className={`mt-2 font-display text-2xl uppercase ${
+              resultHoldSuccess ? "text-emerald-700" : "text-red-600"
+            }`}
+          >
+            {called.user.name} · {resultHoldSuccess ? copy.good : copy.noLift}
+          </p>
+        </section>
+      ) : null}
+
+      {!phaseDone ? (
       <section className="rounded-3xl border border-border bg-surface p-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-sm uppercase tracking-[0.12em] text-navy">
@@ -423,10 +536,8 @@ export function SessionAttemptBoard({
           </button>
         ) : null}
 
-        {inPause || phaseDone ? (
-          <p className="mt-3 text-sm text-muted">
-            {phaseDone ? copy.phaseDone : copy.phasePauseHint}
-          </p>
+        {inPause ? (
+          <p className="mt-3 text-sm text-muted">{copy.phasePauseHint}</p>
         ) : callingQueue.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{copy.queueEmpty}</p>
         ) : (
@@ -465,8 +576,14 @@ export function SessionAttemptBoard({
           </ol>
         )}
       </section>
+      ) : null}
 
-      {editTarget && editFocus && editFocus.weight != null && editFocus.ok == null ? (
+      {!phaseDone &&
+      editTarget &&
+      editFocus &&
+      editFocus.weight != null &&
+      editFocus.ok == null &&
+      (!called || !liveClockStartedAt || editTarget.id !== called.id) ? (
         <form
           action={barAction}
           className="rounded-3xl border border-border bg-surface p-4"
@@ -479,6 +596,19 @@ export function SessionAttemptBoard({
             {editTarget.user.name} · {liftLabel(editFocus.lift)} · {copy.attempt}{" "}
             {editFocus.attempt}
           </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[1, 2, 5].map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                disabled={barPending || pending}
+                onClick={() => quickBarDelta(delta)}
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-3 text-sm font-medium text-ink"
+              >
+                {copy.quickBarPlus(delta)}
+              </button>
+            ))}
+          </div>
           <div className="mt-3 flex gap-2">
             <input
               name="weightKg"
@@ -498,6 +628,14 @@ export function SessionAttemptBoard({
               {copy.changeBarSave}
             </button>
           </div>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={forfeitCurrent}
+            className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl border border-red-200 text-sm font-medium text-red-800"
+          >
+            {copy.forfeitAttempt}
+          </button>
           {barState.message ? (
             <p
               className={`mt-2 text-sm ${
@@ -513,101 +651,7 @@ export function SessionAttemptBoard({
         </form>
       ) : null}
 
-      {called && focus && liveClockStartedAt ? (
-        <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs uppercase tracking-[0.14em] text-navy">
-                {copy.calledNow}
-              </p>
-              <h3 className="mt-1 truncate font-display text-2xl uppercase tracking-tight text-ink">
-                {called.user.name}
-              </h3>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted">{copy.total}</p>
-              <p className="font-display text-2xl text-ink">
-                {formatKg(called.resultTotal ?? liveTotal)}
-              </p>
-            </div>
-          </div>
-
-          {focus.weight != null ? (
-            <div className="mt-6">
-              <p className="text-center text-sm font-medium text-ink">
-                {liftLabel(focus.lift)} · {copy.attempt} {focus.attempt}
-              </p>
-              <p className="mt-1 text-center font-display text-5xl tracking-tight text-ink">
-                {focus.weight}
-                <span className="ml-1 text-lg text-muted">kg</span>
-              </p>
-              <div className="mt-4">
-                <RefereeLights
-                  ok={focus.ok}
-                  votes={liveVotes}
-                  judgeCount={judgeCount}
-                  variant="compact"
-                />
-              </div>
-              <p className="mt-3 text-center text-xs text-muted">
-                {copy.judgesWaiting(liveVotes.length, judgeCount)}
-              </p>
-
-              {judgeTie ? (
-                <div
-                  className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-center"
-                  role="status"
-                >
-                  <p className="text-sm font-medium text-amber-950">
-                    {copy.judgeTieTitle}
-                  </p>
-                  <p className="mt-1 text-xs text-amber-900">{copy.judgeTieHint}</p>
-                </div>
-              ) : null}
-
-              <p className="mt-5 text-center text-xs uppercase tracking-[0.12em] text-muted">
-                {copy.coachOverride}
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => judge(true)}
-                  className="inline-flex h-14 items-center justify-center rounded-2xl bg-navy text-base font-medium text-white disabled:opacity-60"
-                >
-                  {copy.good}
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => judge(false)}
-                  className="inline-flex h-14 items-center justify-center rounded-2xl border-2 border-ink/20 bg-background text-base font-medium text-ink disabled:opacity-60"
-                >
-                  {copy.noLift}
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          {called.status !== "COMPLETED" &&
-          listLiveAttempts(called)
-            .filter((a) => a.weight != null)
-            .every((a) => a.ok != null) ? (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={finalize}
-              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl border border-navy text-sm font-medium text-navy disabled:opacity-50"
-            >
-              {copy.finalize}
-            </button>
-          ) : null}
-        </section>
-      ) : (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
-          {copy.waitCall}
-        </p>
-      )}
+      <SessionLiveScorecard entries={entries} />
     </div>
   );
 }

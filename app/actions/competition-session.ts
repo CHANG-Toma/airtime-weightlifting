@@ -10,10 +10,19 @@ import {
 } from "@/lib/competitions/bar-weight";
 import type { CallingEntry } from "@/lib/competitions/calling-order";
 import { clearExpiredResultHold } from "@/lib/competitions/clear-result-hold";
-import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
+import {
+  attemptBar,
+  inferredAttemptWeight,
+  nextLiveAttempt,
+  type LiveAttemptNumber,
+} from "@/lib/competitions/live-attempt";
 import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import { applyEntryResultAndRecords } from "@/lib/competitions/results";
-import type { AttemptLift, AttemptNumber } from "@/lib/competitions/results";
+import {
+  attemptOkField,
+  type AttemptLift,
+  type AttemptNumber,
+} from "@/lib/competitions/results";
 import { pickNextLifter } from "@/lib/competitions/session-phase";
 import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import { COACH_STAFF_ROLES } from "@/lib/auth/roles";
@@ -178,6 +187,10 @@ export async function callNextLifter(formData: FormData) {
     select: { barFloorKg: true },
   });
 
+  await prisma.competitionJudgeVote.deleteMany({
+    where: { competitionId },
+  });
+
   await prisma.competition.update({
     where: { id: competitionId },
     data: {
@@ -318,6 +331,47 @@ export async function saveAnnouncedBars(
 
   revalidateSession(entry.competitionId, entry.userId);
   return { ok: true, message: "Barres enregistrées." };
+}
+
+/** Marque un essai restant comme passé / forfait (coach). */
+export async function forfeitAttempt(formData: FormData) {
+  await requireStaff();
+
+  const entryId = String(formData.get("entryId") ?? "");
+  const lift = String(formData.get("lift") ?? "") as AttemptLift;
+  const attempt = Number(formData.get("attempt")) as AttemptNumber;
+  if (
+    !entryId ||
+    (lift !== "snatch" && lift !== "cleanJerk") ||
+    (attempt !== 1 && attempt !== 2 && attempt !== 3)
+  ) {
+    return;
+  }
+
+  const entry = await prisma.competitionEntry.findUnique({
+    where: { id: entryId },
+  });
+  if (!entry || entry.present !== true) return;
+
+  const bar = attemptBar(entry, lift, attempt as LiveAttemptNumber);
+  if (bar.ok != null) return;
+
+  const weight =
+    bar.weight ??
+    inferredAttemptWeight(entry, lift, attempt as LiveAttemptNumber);
+  if (weight == null) return;
+
+  const okField = attemptOkField[lift][attempt];
+  const weightField = weightFieldFor(lift, attempt);
+  await prisma.competitionEntry.update({
+    where: { id: entryId },
+    data: {
+      [weightField]: weight,
+      [okField]: false,
+    },
+  });
+
+  revalidateSession(entry.competitionId, entry.userId);
 }
 
 export async function markAttempt(formData: FormData) {
