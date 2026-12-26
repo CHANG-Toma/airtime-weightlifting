@@ -7,14 +7,25 @@ import {
 
 const copy = dashboardCopy.sessionPage;
 
-function stepLabel(
-  platform: "women" | "men",
-  lift: "snatch" | "cleanJerk",
-): string {
+/** Ordre affiché : Arr F → Arr H → Pause → EJ F → EJ H → Fin */
+const VISUAL_STEP_KEYS = [
+  `${LIFT_PHASE_ORDER[0].platform}:${LIFT_PHASE_ORDER[0].lift}`,
+  `${LIFT_PHASE_ORDER[1].platform}:${LIFT_PHASE_ORDER[1].lift}`,
+  "pause",
+  `${LIFT_PHASE_ORDER[2].platform}:${LIFT_PHASE_ORDER[2].lift}`,
+  `${LIFT_PHASE_ORDER[3].platform}:${LIFT_PHASE_ORDER[3].lift}`,
+  "done",
+] as const;
+
+function stepLabel(platform: "women" | "men", lift: "snatch" | "cleanJerk"): string {
   if (platform === "women" && lift === "snatch") return copy.phaseWomenSnatchShort;
   if (platform === "men" && lift === "snatch") return copy.phaseMenSnatchShort;
   if (platform === "women") return copy.phaseWomenCjShort;
   return copy.phaseMenCjShort;
+}
+
+function stepIndex(key: string): number {
+  return VISUAL_STEP_KEYS.indexOf(key as (typeof VISUAL_STEP_KEYS)[number]);
 }
 
 function stepState(
@@ -32,37 +43,10 @@ function stepState(
     return stepKey === "done" ? "current" : "done";
   }
 
-  if (sessionPhase.kind === "pause") {
-    if (stepKey === "pause") return "current";
-    const pauseIndex = LIFT_PHASE_ORDER.findIndex(
-      (spec) => spec.lift === "snatch" && spec.platform === "men",
-    );
-    const stepLiftIndex = LIFT_PHASE_ORDER.findIndex(
-      (spec) => `${spec.platform}:${spec.lift}` === stepKey,
-    );
-    if (stepKey === "done") return "upcoming";
-    if (stepLiftIndex >= 0 && stepLiftIndex <= pauseIndex) return "done";
-    return "upcoming";
-  }
-
-  if (stepKey === "pause" || stepKey === "done") {
-    const currentLiftIndex = LIFT_PHASE_ORDER.findIndex(
-      (spec) => `${spec.platform}:${spec.lift}` === currentKey,
-    );
-    if (stepKey === "pause") {
-      return currentLiftIndex > 1 ? "done" : "upcoming";
-    }
-    return "upcoming";
-  }
-
-  const currentLiftIndex = LIFT_PHASE_ORDER.findIndex(
-    (spec) => `${spec.platform}:${spec.lift}` === currentKey,
-  );
-  const stepLiftIndex = LIFT_PHASE_ORDER.findIndex(
-    (spec) => `${spec.platform}:${spec.lift}` === stepKey,
-  );
-  if (stepLiftIndex < currentLiftIndex) return "done";
-  if (stepLiftIndex === currentLiftIndex) return "current";
+  const currentIdx = stepIndex(currentKey);
+  const stepIdx = stepIndex(stepKey);
+  if (stepIdx < currentIdx) return "done";
+  if (stepIdx === currentIdx) return "current";
   return "upcoming";
 }
 
@@ -71,14 +55,29 @@ export function SessionPhaseStrip({
 }: {
   sessionPhase: SessionPhase;
 }) {
-  const steps = [
-    ...LIFT_PHASE_ORDER.map((spec) => ({
-      key: `${spec.platform}:${spec.lift}`,
-      label: stepLabel(spec.platform, spec.lift),
-      barKg: barKgForPlatform(spec.platform),
-    })),
+  const orderedSteps = [
+    {
+      key: VISUAL_STEP_KEYS[0],
+      label: stepLabel(LIFT_PHASE_ORDER[0].platform, LIFT_PHASE_ORDER[0].lift),
+      barKg: barKgForPlatform(LIFT_PHASE_ORDER[0].platform),
+    },
+    {
+      key: VISUAL_STEP_KEYS[1],
+      label: stepLabel(LIFT_PHASE_ORDER[1].platform, LIFT_PHASE_ORDER[1].lift),
+      barKg: barKgForPlatform(LIFT_PHASE_ORDER[1].platform),
+    },
     { key: "pause", label: copy.phasePauseShort, barKg: null as number | null },
-    { key: "done", label: copy.phaseDoneShort, barKg: null },
+    {
+      key: VISUAL_STEP_KEYS[3],
+      label: stepLabel(LIFT_PHASE_ORDER[2].platform, LIFT_PHASE_ORDER[2].lift),
+      barKg: barKgForPlatform(LIFT_PHASE_ORDER[2].platform),
+    },
+    {
+      key: VISUAL_STEP_KEYS[4],
+      label: stepLabel(LIFT_PHASE_ORDER[3].platform, LIFT_PHASE_ORDER[3].lift),
+      barKg: barKgForPlatform(LIFT_PHASE_ORDER[3].platform),
+    },
+    { key: "done", label: copy.phaseDoneShort, barKg: null as number | null },
   ];
 
   return (
@@ -86,7 +85,7 @@ export function SessionPhaseStrip({
       className="flex gap-1 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       aria-label={copy.phaseProgressAria}
     >
-      {steps.map((step) => {
+      {orderedSteps.map((step) => {
         const state = stepState(step.key, sessionPhase);
         return (
           <div

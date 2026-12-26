@@ -4,7 +4,10 @@ import {
   type CallingCandidate,
   type CallingEntry,
 } from "@/lib/competitions/calling-order";
-import { hasOpenAttemptInLift, type LiveLift } from "@/lib/competitions/live-attempt";
+import {
+  athletePendingOnLift,
+  type LiveLift,
+} from "@/lib/competitions/live-attempt";
 import {
   inferBarPlatform,
   type BarPlatform,
@@ -64,7 +67,7 @@ export function athletePendingOnPhase(
 ): boolean {
   if (!isActiveEntry(entry)) return false;
   if (inferBarPlatform(entry.category) !== platform) return false;
-  return hasOpenAttemptInLift(entry, lift);
+  return athletePendingOnLift(entry, lift);
 }
 
 export function phaseHasPendingWork(

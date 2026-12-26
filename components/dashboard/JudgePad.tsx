@@ -95,18 +95,6 @@ export function JudgePad({
     ? `${entry.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${data.competition.liveClockStartedAt ?? "hold"}`
     : "none";
 
-  const [decidedForAttempt, setDecidedForAttempt] = useState<string | null>(
-    null,
-  );
-
-  useEffect(() => {
-    setDecidedForAttempt(null);
-  }, [attemptKey]);
-
-  useEffect(() => {
-    if (voteState.decided) setDecidedForAttempt(attemptKey);
-  }, [voteState.decided, voteState.message, attemptKey]);
-
   const lights = buildJudgeLights(data.votes, judgeCount);
   const myVote =
     seat == null
@@ -116,7 +104,11 @@ export function JudgePad({
             vote.judgeIndex === seat,
         )?.success ?? null);
   const attemptDecided =
-    focus?.ok != null || decidedForAttempt === attemptKey;
+    focus?.ok != null ||
+    data.resultHoldActive ||
+    (myVote != null && judgeCount === 1 && voteState.decided);
+  const awaitingOtherJudges =
+    myVote != null && focus?.ok == null && !data.resultHoldActive;
 
   if (seat == null) {
     return (
@@ -241,16 +233,29 @@ export function JudgePad({
           {attemptDecided ? (
             <p
               className={`rounded-2xl px-4 py-4 text-center text-base font-medium ${
-                (focus?.ok ?? voteState.message.includes("Bon"))
+                (focus?.ok ?? data.competition.resultHoldSuccess === true)
                   ? "bg-emerald-50 text-emerald-800"
-                  : "bg-red-50 text-red-800"
+                  : focus?.ok === false || data.competition.resultHoldSuccess === false
+                    ? "bg-red-50 text-red-800"
+                    : "bg-slate-100 text-slate-800"
               }`}
               role="status"
             >
               {copy.decided}
             </p>
+          ) : awaitingOtherJudges ? (
+            <p
+              className="rounded-2xl bg-slate-100 px-4 py-4 text-center text-base font-medium text-slate-800"
+              role="status"
+            >
+              {copy.voted}
+            </p>
           ) : (
-            <form action={voteAction} className="grid grid-cols-2 gap-3">
+            <form
+              key={attemptKey}
+              action={voteAction}
+              className="grid grid-cols-2 gap-3"
+            >
               <input type="hidden" name="competitionId" value={competitionId} />
               <input type="hidden" name="judgeIndex" value={seat} />
               <button
@@ -283,9 +288,7 @@ export function JudgePad({
               {voteState.message}
             </p>
           ) : null}
-          {voteState.message &&
-          voteState.ok &&
-          (decidedForAttempt === attemptKey || myVote != null) ? (
+          {voteState.message && voteState.ok && (myVote != null || voteState.decided) ? (
             <p className="text-center text-sm text-navy" role="status">
               {voteState.decided
                 ? voteState.message
