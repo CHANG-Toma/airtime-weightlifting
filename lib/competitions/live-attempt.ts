@@ -58,13 +58,14 @@ export function listLiveAttempts(entry: LiveAttemptBars): LiveAttemptFocus[] {
 }
 
 /** Prochain essai à juger (barre annoncée, pas encore Bon/Nul). */
-/** L’athlète peut encore tenter ce mouvement (essai non jugé). */
+/** L’athlète a encore un essai déclaré (poids) en attente de jugement sur ce mouvement. */
 export function hasOpenAttemptInLift(
   entry: LiveAttemptBars,
   lift: LiveLift,
 ): boolean {
   for (const attempt of ATTEMPT_ORDER) {
-    if (attemptBar(entry, lift, attempt).ok == null) return true;
+    const bar = attemptBar(entry, lift, attempt);
+    if (bar.weight != null && bar.ok == null) return true;
   }
   return false;
 }

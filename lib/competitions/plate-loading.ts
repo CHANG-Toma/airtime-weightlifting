@@ -54,7 +54,7 @@ export function inferBarPlatform(
   if (/f[eé]m|woman|women|fille|^f[-\s]|\bf\b|féminin|feminin/.test(raw)) {
     return "women";
   }
-  if (/masc|homme|men|garçon|garcon|^m[-\s]|\bm\b/.test(raw)) {
+  if (/masc|homme|men|garçon|garcon|^m[-\s]|^h[-\s]|\bm\b|\bh\b/.test(raw)) {
     return "men";
   }
 

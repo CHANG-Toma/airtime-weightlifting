@@ -2,6 +2,7 @@ import { Exercise, Role } from "@prisma/client";
 import { estimateNextTotal, recommendLoads } from "@/lib/analysis/prediction";
 import type { CallingEntry } from "@/lib/competitions/calling-order";
 import { clearExpiredResultHold } from "@/lib/competitions/clear-result-hold";
+import { normalizeJudgeCount } from "@/lib/competitions/judge-count";
 import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import { isResultHoldActive } from "@/lib/competitions/result-hold";
 import { listPhaseCallingQueue } from "@/lib/competitions/session-phase";
@@ -712,6 +713,7 @@ export async function getCompetitionSession(competitionId: string) {
       sessionPhaseKey: synced.phaseKey,
       resultHoldUntil: competition.resultHoldUntil,
       resultHoldSuccess: competition.resultHoldSuccess,
+      judgeCount: normalizeJudgeCount(competition.judgeCount),
     },
     sessionPhase: phase,
     resultHoldActive: holding,

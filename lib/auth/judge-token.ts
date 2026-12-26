@@ -1,5 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { resolveSessionSecret } from "@/lib/auth/session-token";
+import {
+  normalizeJudgeCount,
+  type JudgeCount,
+  judgeSlots,
+} from "@/lib/competitions/judge-count";
 
 export type JudgeSlot = 1 | 2 | 3;
 
@@ -73,13 +78,17 @@ export function verifyJudgeSeatToken(
 export function buildJudgeSeatUrls(
   competitionId: string,
   origin: string,
-  env: NodeJS.ProcessEnv = process.env,
+  options: {
+    env?: NodeJS.ProcessEnv;
+    judgeCount?: number | null;
+  } = {},
 ): { seat: JudgeSlot; url: string }[] | null {
-  const secret = resolveJudgeSecret(env);
+  const secret = resolveJudgeSecret(options.env);
   if (!secret) return null;
 
+  const judgeCount = normalizeJudgeCount(options.judgeCount) as JudgeCount;
   const base = origin.replace(/\/$/, "");
-  return ([1, 2, 3] as const).map((seat) => ({
+  return judgeSlots(judgeCount).map((seat) => ({
     seat,
     url: `${base}/juge/${competitionId}?seat=${seat}&t=${signJudgeSeatToken(competitionId, seat, secret)}`,
   }));
