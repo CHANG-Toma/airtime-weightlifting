@@ -35,25 +35,43 @@ export function barKgForPlatform(platform: BarPlatform): 15 | 20 {
   return platform === "women" ? 15 : 20;
 }
 
+/** Poids de corps IWF / FFHM (sans chevauchement ambigu). */
+const WOMEN_WEIGHT_CLASSES_KG = new Set([
+  45, 48, 49, 53, 55, 57, 58, 59, 61, 63, 69, 71, 75, 76, 77, 86,
+]);
+const MEN_WEIGHT_CLASSES_KG = new Set([
+  60, 65, 70, 73, 75, 81, 85, 89, 95, 96, 102, 110,
+]);
+
 /**
- * Plateau femme / homme depuis la catégorie d’inscription.
- * Grilles FFHM féminines typiques (≤ 76, + 61/64/71 seed club).
+ * Plateau femme (15 kg) / homme (20 kg) depuis la catégorie d’inscription.
+ * Préfixe F/M ou libellé sexe prioritaire ; sinon grilles de poids disjointes.
  */
 export function inferBarPlatform(
   category: string | null | undefined,
 ): BarPlatform {
   const raw = String(category ?? "").trim().toLowerCase();
-  if (/f[eé]m|woman|women|fille/.test(raw)) return "women";
-  if (/masc|homme|men|garçon|garcon/.test(raw)) return "men";
+  if (/f[eé]m|woman|women|fille|^f[-\s]|\bf\b|féminin|feminin/.test(raw)) {
+    return "women";
+  }
+  if (/masc|homme|men|garçon|garcon|^m[-\s]|\bm\b/.test(raw)) {
+    return "men";
+  }
 
   const n = Number(raw.replace(/[^\d.]/g, ""));
   if (!Number.isFinite(n) || n <= 0) return "men";
 
-  // Catégories poids féminines courantes (FFHM / IWF récentes).
-  const womenClasses = new Set([
-    45, 48, 49, 53, 55, 57, 58, 59, 61, 63, 64, 69, 71, 75, 76,
-  ]);
-  if (womenClasses.has(n)) return "women";
+  const inWomen = WOMEN_WEIGHT_CLASSES_KG.has(n);
+  const inMen = MEN_WEIGHT_CLASSES_KG.has(n);
+  if (inWomen && !inMen) return "women";
+  if (inMen && !inWomen) return "men";
+
+  // Chevauchement historique (ex. 64 kg) : défaut hommes sauf mention féminine.
+  if (inWomen && inMen) return "men";
+
+  // Legacy club : classes encore utilisées en féminin (seed / anciennes grilles).
+  if (n === 64) return "women";
+
   return "men";
 }
 
