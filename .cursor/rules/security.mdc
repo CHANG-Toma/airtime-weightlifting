@@ -24,7 +24,7 @@ Contexte : adhérents (dont mineurs), licences FFHM, poids de corps, alertes ble
 - Auth et autorisation **côté serveur**
 - Contrôle d'accès par rôle ; jamais se fier au seul UI
 - Empêcher IDOR / BOLA
-- 2FA prévue pour coachs et président
+- 2FA prévue pour les coachs
 
 ## Données sensibles et RGPD
 

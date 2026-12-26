@@ -5,7 +5,7 @@ export const heroCopy = {
   product: "Weightlifting",
   eyebrow: "Club affilié FFHM, Bois-d'Arcy",
   support:
-    "Adhérents, séances, records et compétitions au même endroit. Pour les coachs et les haltérophiles de Bois-d'Arcy.",
+    "Gestion du club et suivi de performance : adhérents, séances, records, compétitions et conversion box. Le coach valide toujours.",
   primaryCta: { href: "/#plateforme", label: "Voir la plateforme" },
   secondaryCta: { href: site.boxUrl, label: "Site de la box", external: true },
 } as const;
@@ -14,7 +14,7 @@ export const platformCopy = {
   eyebrow: "La plateforme",
   title: "Le suivi du club, sans tableurs éparpillés.",
   intro:
-    "Aujourd'hui les licences, les charges et les compétitions vivent dans des outils différents. Cet outil les regroupe pour AirTime Weightlifting.",
+    "Licences, charges, cotisations et compétitions sont aujourd'hui dispersées. La plateforme les regroupe pour le club haltéro et la box.",
 } as const;
 
 export const platformPillars = [
@@ -24,14 +24,14 @@ export const platformPillars = [
       "Tu notes charges, séries et mouvements olympiques sur téléphone. L'historique reste dispo juste après.",
   },
   {
-    title: "Records",
+    title: "Records et progression",
     description:
-      "Arraché, épaulé-jeté, total, squats. L'athlète voit sa courbe, le coach voit le groupe.",
+      "Arraché, épaulé-jeté, total, squats et courbes. Estimation du prochain total (le coach valide).",
   },
   {
-    title: "Compétitions et licences",
+    title: "Compétitions, box et licences",
     description:
-      "Engagements, catégories, cotisations et dates de validité santé au même endroit.",
+      "Engagements, résultats, cotisations, santé, test d'entrée box et import FFHM public.",
   },
 ] as const;
 
