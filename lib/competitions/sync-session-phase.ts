@@ -59,6 +59,7 @@ export async function syncCompetitionSessionPhase(
     barFloorKg?: number | null;
     liveEntryId?: string | null;
     liveClockStartedAt?: Date | null;
+    lastCalledEntryId?: string | null;
   } = {};
   let barFloorReset = false;
 
@@ -78,6 +79,7 @@ export async function syncCompetitionSessionPhase(
       data.barFloorKg = null;
       barFloorReset = true;
     }
+    data.lastCalledEntryId = null;
   }
 
   if (Object.keys(data).length > 0) {

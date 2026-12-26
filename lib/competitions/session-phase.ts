@@ -4,7 +4,7 @@ import {
   type CallingCandidate,
   type CallingEntry,
 } from "@/lib/competitions/calling-order";
-import { nextLiveAttempt, type LiveLift } from "@/lib/competitions/live-attempt";
+import { hasOpenAttemptInLift, type LiveLift } from "@/lib/competitions/live-attempt";
 import {
   inferBarPlatform,
   type BarPlatform,
@@ -18,7 +18,7 @@ export type LiftPhaseSpec = {
   lift: LiveLift;
 };
 
-/** Ordre club : F arraché → H arraché → (pause) → F EJ → H EJ. */
+/** Ordre plateau mixte : F arraché → H arraché → (pause) → F EJ → H EJ. */
 export const LIFT_PHASE_ORDER: LiftPhaseSpec[] = [
   { platform: "women", lift: "snatch" },
   { platform: "men", lift: "snatch" },
@@ -56,7 +56,7 @@ function isActiveEntry(entry: CallingEntry): boolean {
   return entry.present === true && entry.status !== "COMPLETED";
 }
 
-/** Athlète encore sur ce plateau + mouvement (prochain essai). */
+/** Athlète encore en lice sur ce plateau et ce mouvement. */
 export function athletePendingOnPhase(
   entry: CallingEntry,
   platform: BarPlatform,
@@ -64,8 +64,7 @@ export function athletePendingOnPhase(
 ): boolean {
   if (!isActiveEntry(entry)) return false;
   if (inferBarPlatform(entry.category) !== platform) return false;
-  const focus = nextLiveAttempt(entry);
-  return focus != null && focus.lift === lift;
+  return hasOpenAttemptInLift(entry, lift);
 }
 
 export function phaseHasPendingWork(
@@ -74,6 +73,34 @@ export function phaseHasPendingWork(
   lift: LiveLift,
 ): boolean {
   return entries.some((entry) => athletePendingOnPhase(entry, platform, lift));
+}
+
+function snatchPhasesStillPending(entries: CallingEntry[]): boolean {
+  return LIFT_PHASE_ORDER.some(
+    (spec) =>
+      spec.lift === "snatch" &&
+      phaseHasPendingWork(entries, spec.platform, spec.lift),
+  );
+}
+
+function firstPendingLiftPhase(
+  entries: CallingEntry[],
+): LiftPhaseSpec | null {
+  for (const spec of LIFT_PHASE_ORDER) {
+    if (phaseHasPendingWork(entries, spec.platform, spec.lift)) {
+      return spec;
+    }
+  }
+  return null;
+}
+
+function parsePauseEndsAt(
+  pauseEndsAt: Date | string | null | undefined,
+): Date | null {
+  if (pauseEndsAt == null) return null;
+  return typeof pauseEndsAt === "string"
+    ? new Date(pauseEndsAt)
+    : pauseEndsAt;
 }
 
 /**
@@ -85,32 +112,17 @@ export function resolveSessionPhase(
   pauseEndsAt: Date | string | null | undefined,
   now: Date = new Date(),
 ): SessionPhase {
-  const pauseAt =
-    typeof pauseEndsAt === "string"
-      ? new Date(pauseEndsAt)
-      : (pauseEndsAt ?? null);
+  const pauseAt = parsePauseEndsAt(pauseEndsAt);
+  const pending = firstPendingLiftPhase(entries);
 
-  if (phaseHasPendingWork(entries, "women", "snatch")) {
-    return {
-      kind: "lift",
-      platform: "women",
-      lift: "snatch",
-      key: phaseKeyFor("women", "snatch"),
-    };
-  }
-  if (phaseHasPendingWork(entries, "men", "snatch")) {
-    return {
-      kind: "lift",
-      platform: "men",
-      lift: "snatch",
-      key: phaseKeyFor("men", "snatch"),
-    };
+  if (!pending) {
+    return { kind: "done", key: "done" };
   }
 
-  const womenCj = phaseHasPendingWork(entries, "women", "cleanJerk");
-  const menCj = phaseHasPendingWork(entries, "men", "cleanJerk");
+  const needsPause =
+    pending.lift === "cleanJerk" && !snatchPhasesStillPending(entries);
 
-  if (womenCj || menCj) {
+  if (needsPause) {
     if (!pauseAt) {
       return {
         kind: "pause",
@@ -131,23 +143,14 @@ export function resolveSessionPhase(
         remainingSeconds,
       };
     }
-    if (womenCj) {
-      return {
-        kind: "lift",
-        platform: "women",
-        lift: "cleanJerk",
-        key: phaseKeyFor("women", "cleanJerk"),
-      };
-    }
-    return {
-      kind: "lift",
-      platform: "men",
-      lift: "cleanJerk",
-      key: phaseKeyFor("men", "cleanJerk"),
-    };
   }
 
-  return { kind: "done", key: "done" };
+  return {
+    kind: "lift",
+    platform: pending.platform,
+    lift: pending.lift,
+    key: phaseKeyFor(pending.platform, pending.lift),
+  };
 }
 
 export function filterCandidatesForPhase(
@@ -182,4 +185,13 @@ export function pickNextLifter(
 ): CallingCandidate | null {
   const { queue } = listPhaseCallingQueue(entries, pauseEndsAt ?? null);
   return queue[0] ?? null;
+}
+
+/** Chrono IWF : 2 min si le même athlète est rappelé à la suite. */
+export function isBackToBackCalling(options: {
+  liveEntryId: string | null;
+  lastCalledEntryId: string | null;
+}): boolean {
+  if (!options.liveEntryId || !options.lastCalledEntryId) return false;
+  return options.liveEntryId === options.lastCalledEntryId;
 }

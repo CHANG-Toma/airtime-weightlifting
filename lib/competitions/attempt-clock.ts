@@ -1,14 +1,18 @@
-/** Chrono essai — process club (docs/process.md §5 / §8). */
+/** Chrono essai standard (IWF TCRR 6.6.7). */
 export const ATTEMPT_SECONDS = 60;
-/** Essai consécutif après un manqué (même athlète). */
-export const SUCCESSIVE_ATTEMPT_SECONDS = 90;
+/** Deux essais d’affilée du même athlète sans passage intermédiaire. */
+export const SUCCESSIVE_ATTEMPT_SECONDS = 120;
 /** Signal d’avertissement IWF / process : 30 s restantes. */
 export const WARNING_AT_SECONDS = 30;
 
 export function attemptClockDuration(options: {
-  sameAthleteConsecutiveAfterMiss: boolean;
+  sameAthleteBackToBack?: boolean;
+  /** @deprecated Préférer sameAthleteBackToBack (chrono IWF unique). */
+  sameAthleteConsecutiveAfterMiss?: boolean;
 }): number {
-  return options.sameAthleteConsecutiveAfterMiss
-    ? SUCCESSIVE_ATTEMPT_SECONDS
-    : ATTEMPT_SECONDS;
+  if (options.sameAthleteBackToBack === true) return SUCCESSIVE_ATTEMPT_SECONDS;
+  if (options.sameAthleteConsecutiveAfterMiss === true) {
+    return SUCCESSIVE_ATTEMPT_SECONDS;
+  }
+  return ATTEMPT_SECONDS;
 }

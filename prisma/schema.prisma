@@ -160,6 +160,8 @@ model Competition {
   entryDeadline DateTime? @db.Date
   /** Athlète appelé sur le plateau (TV + juges). */
   liveEntryId   String?   @unique
+  /** Dernier essai jugé (chrono 2 min si rappelé à la suite). */
+  lastCalledEntryId  String?
   /** Début du chrono d’essai (null = pas encore appelé). */
   liveClockStartedAt DateTime?
   /** Plancher rising bar (kg) : la barre ne redescend jamais. */
