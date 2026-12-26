@@ -26,7 +26,7 @@ export type LiveAttemptFocus = {
 const LIFT_ORDER: LiveLift[] = ["snatch", "cleanJerk"];
 const ATTEMPT_ORDER: LiveAttemptNumber[] = [1, 2, 3];
 
-function barFor(
+export function attemptBar(
   entry: LiveAttemptBars,
   lift: LiveLift,
   attempt: LiveAttemptNumber,
@@ -45,7 +45,7 @@ export function listLiveAttempts(entry: LiveAttemptBars): LiveAttemptFocus[] {
   const list: LiveAttemptFocus[] = [];
   for (const lift of LIFT_ORDER) {
     for (const attempt of ATTEMPT_ORDER) {
-      const bar = barFor(entry, lift, attempt);
+      const bar = attemptBar(entry, lift, attempt);
       list.push({
         lift,
         attempt,
@@ -58,6 +58,17 @@ export function listLiveAttempts(entry: LiveAttemptBars): LiveAttemptFocus[] {
 }
 
 /** Prochain essai à juger (barre annoncée, pas encore Bon/Nul). */
+/** L’athlète peut encore tenter ce mouvement (essai non jugé). */
+export function hasOpenAttemptInLift(
+  entry: LiveAttemptBars,
+  lift: LiveLift,
+): boolean {
+  for (const attempt of ATTEMPT_ORDER) {
+    if (attemptBar(entry, lift, attempt).ok == null) return true;
+  }
+  return false;
+}
+
 export function nextLiveAttempt(entry: LiveAttemptBars): LiveAttemptFocus | null {
   const attempts = listLiveAttempts(entry);
   return (

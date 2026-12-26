@@ -639,7 +639,7 @@ async function main() {
         status: EntryStatus.DRAFT,
       },
       // --- LIVE : passages simulés (arraché) ---
-      // Ordre attendu au 1er Appeler : Léa 55 E1 → Camille 55 E2 → Maxime 58 E1 → Julien 63 E2
+      // Phase 1 (F arraché) : Léa 55 E1 puis Camille 55 E2 ; phase 2 (H arraché) : Maxime 58 E1 puis Julien 63 E2
       {
         competitionId: liveOpen.id,
         userId: byEmail["adherent@airtime.local"].id,

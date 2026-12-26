@@ -23,7 +23,10 @@ import {
   nextLiveAttempt,
   type LiveAttemptFocus,
 } from "@/lib/competitions/live-attempt";
-import type { SessionPhase } from "@/lib/competitions/session-phase";
+import {
+  isBackToBackCalling,
+  type SessionPhase,
+} from "@/lib/competitions/session-phase";
 import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
 import { JudgeSeatLinksBlock } from "@/components/dashboard/JudgeSeatLinksBlock";
 
@@ -76,18 +79,6 @@ function formatPauseClock(totalSeconds: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-function isConsecutiveAfterMiss(
-  entry: Entry,
-  focus: NonNullable<ReturnType<typeof nextLiveAttempt>>,
-) {
-  if (focus.attempt <= 1) return false;
-  const previous = listLiveAttempts(entry).find(
-    (attempt) =>
-      attempt.lift === focus.lift && attempt.attempt === focus.attempt - 1,
-  );
-  return previous?.ok === false;
-}
-
 function secondsRemaining(
   startedAt: Date | string | null,
   duration: number,
@@ -103,6 +94,7 @@ export function SessionAttemptBoard({
   entries,
   liveEntryId,
   liveClockStartedAt,
+  lastCalledEntryId = null,
   callingQueue,
   liveVotes = [],
   sessionPhase,
@@ -114,6 +106,7 @@ export function SessionAttemptBoard({
   entries: Entry[];
   liveEntryId: string | null;
   liveClockStartedAt: Date | string | null;
+  lastCalledEntryId?: string | null;
   callingQueue: CallingCandidate[];
   liveVotes?: Array<{ judgeIndex: number; success: boolean }>;
   sessionPhase: SessionPhase;
@@ -146,9 +139,12 @@ export function SessionAttemptBoard({
   const clockSeconds = useMemo(() => {
     if (!called || !focus) return ATTEMPT_SECONDS;
     return attemptClockDuration({
-      sameAthleteConsecutiveAfterMiss: isConsecutiveAfterMiss(called, focus),
+      sameAthleteBackToBack: isBackToBackCalling({
+        liveEntryId: called.id,
+        lastCalledEntryId,
+      }),
     });
-  }, [called, focus]);
+  }, [called, focus, lastCalledEntryId]);
 
   const attemptKey = called
     ? `${called.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${liveClockStartedAt}`

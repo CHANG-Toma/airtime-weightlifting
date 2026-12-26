@@ -164,6 +164,7 @@ export function CompetitionSession({
           entries={data.presentEntries}
           liveEntryId={data.competition.liveEntryId}
           liveClockStartedAt={data.competition.liveClockStartedAt}
+          lastCalledEntryId={data.competition.lastCalledEntryId}
           callingQueue={data.callingQueue}
           liveVotes={data.liveVotes}
           sessionPhase={data.sessionPhase}

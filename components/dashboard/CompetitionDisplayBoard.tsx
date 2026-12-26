@@ -11,11 +11,11 @@ import {
 } from "@/lib/competitions/attempt-clock";
 import { warmBoardAudio } from "@/lib/competitions/board-tone";
 import { buildJudgeLights } from "@/lib/competitions/judge-majority";
+import { nextLiveAttempt } from "@/lib/competitions/live-attempt";
 import {
-  listLiveAttempts,
-  nextLiveAttempt,
-} from "@/lib/competitions/live-attempt";
-import type { SessionPhase } from "@/lib/competitions/session-phase";
+  isBackToBackCalling,
+  type SessionPhase,
+} from "@/lib/competitions/session-phase";
 import type { getCompetitionDisplay } from "@/lib/data/dashboard";
 import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
 import { site } from "@/lib/site";
@@ -60,18 +60,6 @@ function secondsRemaining(
     typeof startedAt === "string" ? new Date(startedAt) : startedAt;
   const elapsed = Math.floor((Date.now() - started.getTime()) / 1000);
   return Math.max(0, duration - elapsed);
-}
-
-function isConsecutiveAfterMiss(
-  entry: NonNullable<Data["entry"]>,
-  focus: { lift: string; attempt: number },
-) {
-  if (focus.attempt <= 1) return false;
-  const previous = listLiveAttempts(entry).find(
-    (attempt) =>
-      attempt.lift === focus.lift && attempt.attempt === focus.attempt - 1,
-  );
-  return previous?.ok === false;
 }
 
 function RefereeLights({
@@ -134,9 +122,12 @@ export function CompetitionDisplayBoard({ data }: { data: Data }) {
   const clockSeconds = useMemo(() => {
     if (!entry || !focus) return ATTEMPT_SECONDS;
     return attemptClockDuration({
-      sameAthleteConsecutiveAfterMiss: isConsecutiveAfterMiss(entry, focus),
+      sameAthleteBackToBack: isBackToBackCalling({
+        liveEntryId: entry.id,
+        lastCalledEntryId: data.competition.lastCalledEntryId,
+      }),
     });
-  }, [entry, focus]);
+  }, [entry, focus, data.competition.lastCalledEntryId]);
 
   const attemptKey = entry
     ? `${entry.id}:${focus?.lift ?? "-"}:${focus?.attempt ?? "-"}:${clockStartedAt}`
