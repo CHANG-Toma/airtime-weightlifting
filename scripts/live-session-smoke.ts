@@ -10,7 +10,6 @@ import { clearExpiredResultHold } from "@/lib/competitions/clear-result-hold";
 import {
   listPhaseCallingQueue,
   pickNextLifter,
-  resolveSessionPhase,
 } from "@/lib/competitions/session-phase";
 import { syncCompetitionSessionPhase } from "@/lib/competitions/sync-session-phase";
 import { isResultHoldActive } from "@/lib/competitions/result-hold";
