@@ -25,6 +25,7 @@ import {
 } from "@/lib/competitions/live-attempt";
 import type { SessionPhase } from "@/lib/competitions/session-phase";
 import { useAttemptClockTones } from "@/lib/hooks/use-attempt-clock-tones";
+import { JudgeSeatLinksBlock } from "@/components/dashboard/JudgeSeatLinksBlock";
 
 type Entry = {
   id: string;
@@ -267,32 +268,7 @@ export function SessionAttemptBoard({
           >
             {copy.openDisplay}
           </button>
-          {judgeSeatUrls.length === 0 ? (
-            <button
-              type="button"
-              disabled
-              title={copy.openJudgesHint}
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-border px-3 text-sm font-medium text-muted"
-            >
-              {copy.openJudges}
-            </button>
-          ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {judgeSeatUrls.map((item) => (
-                <button
-                  key={item.seat}
-                  type="button"
-                  title={copy.openJudgesHint}
-                  onClick={() => {
-                    window.open(item.url, "_blank", "noopener,noreferrer");
-                  }}
-                  className="inline-flex h-11 items-center justify-center rounded-xl border border-navy px-2 text-sm font-medium text-navy"
-                >
-                  {copy.openJudgeSeat(item.seat)}
-                </button>
-              ))}
-            </div>
-          )}
+          <JudgeSeatLinksBlock judgeSeatUrls={judgeSeatUrls} />
         </div>
       </div>
 
