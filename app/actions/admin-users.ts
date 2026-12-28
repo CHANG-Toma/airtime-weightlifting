@@ -2,7 +2,6 @@
 
 import { Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createActivationToken } from "@/lib/auth/activation-token";
 import { requireAdminSession } from "@/lib/auth/admin";
 import { issueUserActivation } from "@/lib/auth/issue-activation";
@@ -11,12 +10,7 @@ import { sendActivationEmail } from "@/lib/email/send-activation";
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/security/audit";
 import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/security/rate-limit";
-
-const createUserSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().max(254),
-  role: z.enum([Role.COACH, Role.ADHERENT]),
-});
+import { parseAdminCreateUserForm } from "@/lib/validation/admin-users";
 
 export type AdminCreateUserState = {
   ok: boolean;
@@ -42,13 +36,9 @@ export async function createUserWithActivation(
     return { ok: false, message: "Trop de créations. Réessaie plus tard." };
   }
 
-  const parsed = createUserSchema.safeParse({
-    name: formData.get("name"),
-    email: formData.get("email"),
-    role: formData.get("role"),
-  });
-  if (!parsed.success) {
-    return { ok: false, message: "Vérifie le nom, l’email et le rôle." };
+  const parsed = parseAdminCreateUserForm(formData);
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message };
   }
 
   const email = normalizeLoginEmail(parsed.data.email);
@@ -123,7 +113,7 @@ export async function resendUserActivation(
     where: { id: userId },
     select: { id: true, email: true, name: true, role: true, passwordHash: true },
   });
-  if (!user || user.role === Role.ADMIN) {
+  if (!user) {
     return { ok: false, message: "Compte introuvable." };
   }
 

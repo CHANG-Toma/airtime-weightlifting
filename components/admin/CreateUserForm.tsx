@@ -50,6 +50,7 @@ export function CreateUserForm() {
           >
             <option value={Role.ADHERENT}>{adminCopy.roleAdherent}</option>
             <option value={Role.COACH}>{adminCopy.roleCoach}</option>
+            <option value={Role.ADMIN}>{adminCopy.roleAdmin}</option>
           </select>
         </label>
         <button
