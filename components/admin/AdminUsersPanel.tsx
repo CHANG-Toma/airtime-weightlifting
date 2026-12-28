@@ -16,8 +16,6 @@ function ResendButton({ user }: { user: AdminUserRow }) {
     initialState,
   );
 
-  if (user.role === "ADMIN") return null;
-
   return (
     <form action={action} className="mt-3">
       <input type="hidden" name="userId" value={user.id} />
