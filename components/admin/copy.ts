@@ -1,6 +1,7 @@
 export const adminCopy = {
   title: "Administration",
-  support: "Créer un compte coach ou adhérent. Un email d’activation sera envoyé.",
+  support:
+    "Créer un compte admin, coach ou adhérent. Un email d’activation sera envoyé.",
   nameLabel: "Nom",
   emailLabel: "Email",
   roleLabel: "Rôle",
