@@ -7,8 +7,7 @@ import {
 } from "@/lib/competitions/plate-loading";
 
 function plateHeight(kg: number) {
-  if (kg >= 25) return "h-[min(9rem,22vh)]";
-  if (kg >= 20) return "h-[min(8rem,20vh)]";
+  if (kg >= 20) return "h-[min(9rem,22vh)]";
   if (kg >= 15) return "h-[min(7rem,18vh)]";
   if (kg >= 10) return "h-[min(6.25rem,16vh)]";
   if (kg >= 5) return "h-[min(5.5rem,14vh)]";
@@ -37,9 +36,7 @@ function PlateDisk({ plate }: { plate: LoadedPlate }) {
   const light =
     plate.key === "white" ||
     plate.key === "yellow" ||
-    plate.key === "silver" ||
-    plate.key === "greenLite" ||
-    plate.key === "whiteLite";
+    plate.key === "silver";
 
   return (
     <div

@@ -1,14 +1,11 @@
 /** Disques compétition (couleurs IWF / FFHM) + change plates. */
 export const COMPETITION_PLATES = [
-  { kg: 25, key: "red", color: "#e11d48", text: "#fff" },
   { kg: 20, key: "blue", color: "#2563eb", text: "#fff" },
   { kg: 15, key: "yellow", color: "#eab308", text: "#111" },
   { kg: 10, key: "green", color: "#16a34a", text: "#fff" },
   { kg: 5, key: "white", color: "#f8fafc", text: "#111" },
   { kg: 2.5, key: "black", color: "#171717", text: "#fff" },
   { kg: 1.25, key: "silver", color: "#94a3b8", text: "#111" },
-  { kg: 0.5, key: "greenLite", color: "#86efac", text: "#111" },
-  { kg: 0.25, key: "whiteLite", color: "#e2e8f0", text: "#111" },
 ] as const;
 
 export type PlateKey = (typeof COMPETITION_PLATES)[number]["key"];
@@ -102,7 +99,7 @@ export function computeBarbellLoad(
     };
   }
 
-  // Totaux non pairables à 0,25 kg près → approximation.
+  // Totaux non chargeables au 1,25 kg d’un côté près (2,5 kg au total disques) → approximation.
   const side = roundKg(platesTotal / 2);
   if (Math.abs(roundKg(side * 2) - platesTotal) > 1e-6) {
     const { plates } = greedyPlates(side);
