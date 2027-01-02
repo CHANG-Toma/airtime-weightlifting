@@ -3,6 +3,10 @@ type AudioWindow = Window & {
   __airtimeBoardAudio?: AudioContext;
 };
 
+const WARNING_SOUND_URL = "/sounds/competition-warning.mp3";
+let warningBuffer: AudioBuffer | null = null;
+let warningBufferPromise: Promise<AudioBuffer | null> | null = null;
+
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const w = window as AudioWindow;
@@ -44,21 +48,61 @@ function beep(
   osc.stop(start + duration + 0.02);
 }
 
-/** Prépare le contexte audio dès le chargement de la page. */
+function loadWarningSound(ctx: AudioContext): Promise<AudioBuffer | null> {
+  if (warningBuffer) return Promise.resolve(warningBuffer);
+  if (warningBufferPromise) return warningBufferPromise;
+  warningBufferPromise = fetch(WARNING_SOUND_URL)
+    .then((res) => res.arrayBuffer())
+    .then((data) => ctx.decodeAudioData(data))
+    .then((decoded) => {
+      warningBuffer = decoded;
+      return decoded;
+    })
+    .catch(() => null);
+  return warningBufferPromise;
+}
+
+function playWarningBuffer(ctx: AudioContext, buffer: AudioBuffer) {
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  gain.gain.value = 0.9;
+  source.connect(gain);
+  gain.connect(ctx.destination);
+  source.start();
+}
+
+/** Bip de secours si le son reel n'est pas encore charge. */
+function playFallbackWarning(ctx: AudioContext) {
+  const now = ctx.currentTime;
+  beep(ctx, now, 0.18, 880);
+  beep(ctx, now + 0.28, 0.22, 660);
+}
+
+/** Prepare le contexte audio et precharge le son d'alerte des le chargement. */
 export function warmBoardAudio() {
   const ctx = getAudioContext();
   if (!ctx) return;
   void ensureRunning(ctx);
+  void loadWarningSound(ctx);
 }
 
-/** Klaxon 30 s (final call). */
+/** Signal 30 s restantes : son reel de competition. */
 export function playBoardWarningTone() {
   const ctx = getAudioContext();
   if (!ctx) return;
   void ensureRunning(ctx).then(() => {
-    const now = ctx.currentTime;
-    beep(ctx, now, 0.18, 880);
-    beep(ctx, now + 0.28, 0.22, 660);
+    if (warningBuffer) {
+      playWarningBuffer(ctx, warningBuffer);
+      return;
+    }
+    void loadWarningSound(ctx).then((buffer) => {
+      if (buffer) {
+        playWarningBuffer(ctx, buffer);
+      } else {
+        playFallbackWarning(ctx);
+      }
+    });
   });
 }
 
